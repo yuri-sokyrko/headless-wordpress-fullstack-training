@@ -3,6 +3,7 @@ import { IncidentFilterProvider } from '@/components/incidents/IncidentFilterPro
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag } from '@/lib/graphql/tags';
 import { IncidentsListDocument } from '@/gql/graphql';
+import type { IncidentsListQuery } from '@/gql/graphql';
 
 // A FLOOR for the route, matching the per-fetch value from Lesson 10.3 so the
 // two agree on purpose. NOT `dynamic = 'force-dynamic'`: that would flip the
@@ -26,12 +27,32 @@ export default async function IncidentsPage({
   // single entry instead of splitting on an empty string.
   const search = typeof q === 'string' && q.trim() !== '' ? q.trim() : undefined;
 
-  const data = await fetchGraphQL(
-    IncidentsListDocument,
-    { first: 12, search },
-    { revalidate: 300, tags: [listTag('incident')] }
-  );
-  const incidents = data.incidents?.nodes ?? [];
+  let data: IncidentsListQuery | null = null;
+
+  try {
+    data = await fetchGraphQL(
+      IncidentsListDocument,
+      { first: 12, search },
+      { revalidate: 300, tags: [listTag('incident')] }
+    );
+  } catch (error) {
+    // A TRANSPORT failure: WordPress mid-deploy, a container restart, or
+    // client.ts's 8-second AbortSignal firing. NOT a GraphQL error — those
+    // arrive as HTTP 200 with an `errors` array and the 'partial' policy
+    // renders what came back (Lesson 10.4 §3), so they never reach here.
+    //
+    // console.error is deliberate and SERVER-side. Lesson 12.3's
+    // zero-console-error assertion is about the browser console; this line
+    // never reaches it, and Module 24 ships it to Sentry. Log the MESSAGE, not
+    // the error object: a fetch error can carry the request options.
+    console.error(
+      '[btt] IncidentsList failed; rendering the degraded list -',
+      error instanceof Error ? error.message : 'unknown'
+    );
+  }
+
+  const incidents = data?.incidents?.nodes ?? [];
+  const degraded = data === null;
 
   console.log(`[btt] /${locale}/incidents rendered on the server`);
 
@@ -39,6 +60,15 @@ export default async function IncidentsPage({
     <>
       <h1>Incidents</h1>
       <p>{incidents.length} incidents.</p>
+
+      {degraded ? (
+        // role="status" so a screen reader hears it without the focus moving.
+        // Module 22 audits this; docs/accessibility.md gets a row in Step 7.
+        <p role="status" className="border-border mb-4 rounded border p-4 text-sm">
+          We could not reach the newsroom just now, so this list may be out of date. Nothing has
+          been lost — try again in a moment.
+        </p>
+      ) : null}
 
       {/* The provider wraps the island and NOTHING ELSE. Not the layout, not this <main>,
           not the heading. See Key Concept 8 — Step 6 measures the difference. */}

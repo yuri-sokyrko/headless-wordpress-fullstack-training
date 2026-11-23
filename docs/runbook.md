@@ -83,3 +83,49 @@ tokens and nothing else. Worst case, an editor clicks Preview again.
 
 **What this does NOT fix:** a leaked `BTT_APP_TOKEN`. That is a separate rotation (Lesson 15.2),
 and `/preview/verify` fails closed until both sides match.
+
+## A page is stale (Lesson 18.4)
+
+**Symptom:** WordPress shows the new content, the public page does not.
+
+**Find the layer before you change anything.** There are five and only one of them is usually the
+culprit. Each command answers exactly one question.
+
+1. **Is it just your browser?** Hard-reload, or open a private window.
+   → Fixed: Router Cache or browser HTTP cache. Nothing to do.
+2. **Is it the CDN?** `curl -sI <public URL> | grep -i 'x-vercel-cache\|age'`, then the same
+   request against the origin. Fresh at the origin and stale publicly means the CDN.
+   → Purge that URL at the CDN. `revalidateTag` will never do it (Lesson 18.4 §1).
+3. **Did the webhook fire?**
+   `docker compose exec wordpress tail -n 20 /var/www/html/wp-content/debug.log | grep revalidate`
+   → No line: `transition_post_status` did not match. Check the post type and the status change.
+4. **Did it arrive?** Check the Next logs for `POST /api/revalidate`. A `401` means the two
+   secrets differ; a `400` means clock skew over 300 s or a payload the schema rejected. With
+   `blocking => false` WordPress cannot tell you any of this (Lesson 18.3 §4).
+5. **Is `BTT_FRONTEND_URL` reachable from the container?**
+   `docker compose exec wordpress getent hosts host.docker.internal` — empty means the webhook has
+   been going nowhere. Appendix 06 §4 calls this the single most common cause.
+6. **Do the identifiers match?** The payload's `postType` and `slug` must be the ones the route
+   tagged with. `npm run lint:tags` proves nothing hand-typed a tag; the 400 on an unknown
+   `postType` proves the vocabulary agrees.
+
+**The special case: `/[locale]/hobt` has no timer.** Lesson 18.1 set it to `revalidate: false`, so
+there is no window that will eventually fix it. If it is stale, the webhook is the only thing that
+can make it fresh — start at step 3, and if the webhook is broken, force it with a no-op save whose
+only purpose is to fire `transition_post_status`:
+
+    HOBT=$(docker compose run --rm -T wpcli wp post list --post_type=page --name=hobt --field=ID)
+    docker compose run --rm -T wpcli wp post update "$HOBT" --post_status=publish
+
+A `publish` to `publish` transition still fires the hook, which is exactly why Lesson 18.3's guard
+set tests for `publish` on either side rather than rejecting `$new === $old` outright.
+
+**WordPress is down and the site should not be:** the incident and blog list pages render a
+degraded notice rather than a 500, and every route with a warm ISR entry keeps serving it.
+`/account` deliberately does **not** degrade — it fails, because the only thing it could serve is
+somebody else's page.
+
+**Rotating `BTT_REVALIDATE_SECRET`:** change it in `wordpress-headless/.env` **and**
+`next-app/.env.local` in the same window, then recreate the WordPress container. Between the two
+edits every webhook is a silent 401 and every page is on its `revalidate` window — which for
+`/hobt` means indefinitely. Do it in that order and verify with one no-op save.

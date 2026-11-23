@@ -538,3 +538,49 @@ Projected unbounded build at 10,000 incidents = base + 10,000 × that, plus 200 
 queries. **At 40 seeded incidents the two variants are indistinguishable, and the projection is
 arithmetic rather than an observation.** Lesson 21.1 may copy the per-page number into
 `docs/perf-baseline.md`.
+
+## Cache layers and the cacheable/personalised split (Lesson 18.4)
+
+Five layers. `revalidateTag` reaches the last two and **nothing further left**.
+
+| Layer                  | Header that controls it              | Invalidated by                                  |
+| ---------------------- | ------------------------------------ | ----------------------------------------------- |
+| Router Cache (browser) | `Cache-Control` on the RSC payload   | `router.refresh()`, a navigation, a hard reload |
+| Browser HTTP cache     | `max-age`, `immutable`               | effectively never                               |
+| CDN / shared cache     | `s-maxage`, `stale-while-revalidate` | **a purge API call. Not `revalidateTag`**       |
+| Full Route Cache       | `export const revalidate` + tags     | `revalidateTag`, `revalidatePath`               |
+| Data Cache             | per-`fetch` `revalidate` + tags      | `revalidateTag`                                 |
+
+**The rule: ISR and cache tags own HTML freshness; `s-maxage` owns immutable assets.** No page
+route in this application carries an `s-maxage` from `next.config.ts`, because a CDN copy held
+under `s-maxage` is a second cache that Lesson 18.3's webhook cannot purge, and two systems
+disagreeing about freshness is worse than one system being slower. Reversal condition: a CDN we
+control **plus** a webhook that purges both systems.
+
+### Cacheable versus personalised
+
+|                 | Cacheable                                         | Personalised                                                                         |
+| --------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Routes          | everything under `/[locale]` except the two below | `/[locale]/account/*`, `/[locale]/incidents/submit`, `/api/auth/*`, `/api/preview/*` |
+| Reads a cookie  | no                                                | yes                                                                                  |
+| Segment config  | `revalidate`                                      | `dynamic = 'force-dynamic'`                                                          |
+| `Cache-Control` | Next's, derived from `revalidate`                 | `private, no-store` — from proxy **and** `next.config.ts`                            |
+| Data layer      | `fetchGraphQL` with `revalidate` + tags           | `fetchGraphQLAuthed`, which accepts no cache options                                 |
+
+**A response that varies by cookie cannot be shared.** The fix is splitting the routes, not a
+`Vary: Cookie` header: `Vary` is correct in principle and destroys the hit rate in practice —
+every distinct cookie value, including `NEXT_LOCALE`, becomes its own cache key — and it hides the
+decision in a config file instead of putting it in the route's own diff. A cached authenticated
+response is a **disclosure**, not an outage: HTTP 200, no alert, and a detection time measured in
+weeks.
+
+`draftMode()`'s `__prerender_bypass` and `__next_preview_data` are the same rule applied to
+preview. They appear in no `Vary` and no `s-maxage`-carrying route, and every preview fetch passes
+no `revalidate` and no `tags` at all (Lesson 17.2).
+
+### One deadline, not two
+
+`src/lib/graphql/client.ts` has carried `AbortSignal.timeout(8000)` on every request since Lesson
+10.1. There is exactly one, and adding a second — a `Promise.race`, a wrapper timeout — means the
+shorter deadline wins while the longer request stays in flight holding a socket. To change the
+number, change `TIMEOUT_MS`.

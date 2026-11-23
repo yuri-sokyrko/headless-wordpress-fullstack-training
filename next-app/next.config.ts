@@ -30,6 +30,65 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2678400, // 31 days.
     dangerouslyAllowLocalIP: true,
   },
+  headers() {
+    return [
+      {
+        // Next's own build output. Content-hashed filenames, so the bytes at a
+        // URL never change — a change is a NEW URL. This is the one place in
+        // the application where a year and `immutable` are correct.
+        source: '/_next/static/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        // next/image output. NOT immutable: the URL carries ?url=&w=&q=, and
+        // the upstream bytes at that WordPress URL can be replaced. 31 days at
+        // the edge matches `minimumCacheTTL: 2678400` from Lesson 14.5 — one
+        // number, expressed to two different caches. `max-age=0` makes the
+        // browser recheck while the shared cache still absorbs the traffic.
+        source: '/_next/image',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=0, s-maxage=2678400, stale-while-revalidate=86400',
+          },
+        ],
+      },
+      {
+        // THE PERSONALISED ROUTES. `proxy.ts` already sets this on a
+        // guarded response (Lesson 15.5), and its matcher deliberately
+        // excludes `/api` — so these four entries cover exactly what
+        // proxy cannot reach, plus a second statement of intent for what
+        // it can. Both words on purpose: `private` says not in a SHARED cache,
+        // `no-store` says not in ANY cache (Key Concept 3).
+        source: '/api/auth/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+      {
+        // Lesson 17.2's preview exchange sets cookies, and a response carrying
+        // Set-Cookie must never be shared (Key Concept 7).
+        source: '/api/preview/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+      {
+        source: '/api/health',
+        headers: [{ key: 'Cache-Control', value: 'no-store' }],
+      },
+      {
+        source: '/:locale/account/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+      {
+        source: '/:locale/incidents/submit',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+      // AND NOTHING FOR HTML. No `s-maxage` on any page route, deliberately:
+      // Next already emits a Cache-Control derived from each route's
+      // `revalidate`, and that is the number `revalidateTag` can actually
+      // override. An s-maxage here would create a second cache that nothing in
+      // Lesson 18.3's webhook can purge. Key Concept 2 has the reversal
+      // condition.
+    ];
+  },
   experimental: {
     serverActions: {
       // Next rejects a Server Action POST whose Origin does not match the Host.
