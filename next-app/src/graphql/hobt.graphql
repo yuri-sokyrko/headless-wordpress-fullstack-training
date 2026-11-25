@@ -11,6 +11,7 @@ query HobtPromo($uri: ID!) {
     id
     title
     ...EditorBlocks
+    ...SeoFields
     hobtPromo {
       headline
       subheadline

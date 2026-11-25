@@ -19,6 +19,7 @@ query PostsList($first: Int!, $after: String) {
 query PostBySlug($slug: ID!, $asPreview: Boolean) {
   post(id: $slug, idType: SLUG, asPreview: $asPreview) {
     ...PostCardFields
+    ...SeoFields
     ...EditorBlocks
   }
 }

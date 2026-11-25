@@ -7,6 +7,7 @@ query PageByUri($uri: ID!) {
     title
     uri
     ...EditorBlocks
+    ...SeoFields
   }
 }
 

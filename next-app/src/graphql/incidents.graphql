@@ -23,6 +23,7 @@ query IncidentsList($first: Int!, $after: String, $search: String) {
 query IncidentBySlug($slug: ID!, $asPreview: Boolean) {
   incident(id: $slug, idType: SLUG, asPreview: $asPreview) {
     ...IncidentDetailFields
+    ...SeoFields
   }
 }
 

@@ -1,0 +1,44 @@
+# The <head> field set, for every content NODE. Promised by Lesson 05.3, kept commented
+# out until now because a fragment on a type that does not exist fails validation for
+# the whole project — not just this file.
+#
+# THE TYPE CONDITION CAME FROM THE INTROSPECTION IN TASK §3. `ContentNode` is core
+# WPGraphQL; wp-graphql-yoast-seo adds `seo` to it (and to NodeWithTitle) rather than
+# declaring an interface of its own. If your schema disagrees, this is the one line
+# you change.
+#
+# Spread into DOCUMENTS, never into another fragment: SEO is orthogonal to what a card
+# or a detail body renders, and nesting it inside IncidentCardFields would drag eight
+# <head> fields into every list query. Lesson 10.5 Key Concepts 1 and 4.
+#
+# DELIBERATELY NOT SELECTED — the refusals are the design, so they are written down:
+#   · schema { raw }  — Yoast's @graph, built for the WordPress origin. Lesson 19.1 KC5,
+#                       and Lesson 19.3 builds the graph from typed data instead.
+#   · fullHead        — a pre-rendered HTML string of Yoast's whole <head>. Same wrong
+#                       host, plus it would put raw HTML through React.
+#   · opengraphUrl    — carries the WordPress host; Lesson 19.2 computes og:url from
+#                       the route.
+#   · breadcrumbs     — WordPress's hierarchy, not your router's.
+#   · focuskw, cornerstone, readingTime, metaKeywords, twitter* — Key Concept 4's table.
+
+fragment SeoFields on ContentNode {
+  seo {
+    # Already RESOLVED from Yoast's title template — you receive the finished string.
+    title
+    metaDesc
+    # A SIGNAL, not a value. Lesson 19.2 KC5: its host AND its path are WordPress's.
+    canonical
+    # STRINGS: 'noindex' / 'index' and 'nofollow' / 'follow'. NOT booleans.
+    # Boolean('index') === true, which would noindex the entire site. KC6.
+    metaRobotsNoindex
+    metaRobotsNofollow
+    opengraphTitle
+    opengraphDescription
+    # MediaFields, not a bare sourceUrl: next/image needs mediaDetails { width height }
+    # (Lesson 14.5) and og:image:width needs the same numbers. One media field set,
+    # spread everywhere — Lesson 10.5 §2.
+    opengraphImage {
+      ...MediaFields
+    }
+  }
+}

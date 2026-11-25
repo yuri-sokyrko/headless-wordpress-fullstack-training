@@ -15,6 +15,7 @@ query ReviewsList($first: Int!, $after: String) {
 query ReviewBySlug($slug: ID!, $asPreview: Boolean) {
   techReview(id: $slug, idType: SLUG, asPreview: $asPreview) {
     ...TechReviewCardFields
+    ...SeoFields
     ...EditorBlocks
     techReviewFields {
       ratingDx
