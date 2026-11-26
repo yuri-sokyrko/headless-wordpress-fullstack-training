@@ -1,10 +1,27 @@
+import type { Metadata } from 'next';
+
 import Link from 'next/link';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { PostsListDocument } from '@/gql/graphql';
 import { listTag } from '@/lib/graphql/tags';
+import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
+
+export async function generateMetadata({
+  params,
+}: {
+  readonly params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+
+  return archiveMetadata({
+    heading: 'The blog',
+    description: 'Long-form incident post-mortems, and opinions nobody solicited.',
+    path: `/${locale}/blog`,
+  });
+}
 
 export default async function BlogPage({
   params,

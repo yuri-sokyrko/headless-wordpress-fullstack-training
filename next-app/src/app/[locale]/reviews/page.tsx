@@ -1,10 +1,27 @@
+import type { Metadata } from 'next';
+
 import Link from 'next/link';
 import { ReviewsListDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag } from '@/lib/graphql/tags';
+import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
+
+export async function generateMetadata({
+  params,
+}: {
+  readonly params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+
+  return archiveMetadata({
+    heading: 'The reviews',
+    description: 'Ratings for the tools and vendors that caused the incidents.',
+    path: `/${locale}/reviews`,
+  });
+}
 
 export default async function ReviewsPage({
   params,

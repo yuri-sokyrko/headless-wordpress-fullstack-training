@@ -584,3 +584,15 @@ no `revalidate` and no `tags` at all (Lesson 17.2).
 10.1. There is exactly one, and adding a second — a `Promise.race`, a wrapper timeout — means the
 shorter deadline wins while the longer request stays in flight holding a socket. To change the
 number, change `TIMEOUT_MS`.
+
+## The canonical host (Lesson 19.2)
+
+- `NEXT_PUBLIC_SITE_URL` is the ONE place the public origin is decided. `metadataBase` in
+  `src/app/[locale]/layout.tsx` reads it; `sitemap.ts` and `robots.ts` read it in Lesson 19.4;
+  nothing else constructs an absolute URL.
+- Yoast's `seo.canonical` is a **signal, not a value**. Its host is `home_url()` and its path is
+  WordPress's, which has no `[locale]` segment — so host-swapping it produces a canonical
+  pointing at a 307. `resolveCanonical()` uses the route's own path and reads Yoast's value only
+  to detect a deliberate cross-domain canonical.
+- The WordPress origin is derived from `WP_GRAPHQL_ENDPOINT`. There is no second environment
+  variable naming the same host twice.

@@ -1,14 +1,17 @@
 import { notFound } from 'next/navigation';
 
+import type { Metadata } from 'next';
+
 import { HobtCtaBand } from '@/components/hobt/HobtCtaBand';
 import { HobtHero } from '@/components/hobt/HobtHero';
 import { HobtModules } from '@/components/hobt/HobtModules';
 import { HobtTestimonials } from '@/components/hobt/HobtTestimonials';
 import { HobtPromoDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
-import { pageTag } from '@/lib/graphql/tags';
+import { listTag, pageTag } from '@/lib/graphql/tags';
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 import { LeadForm } from '@/components/hobt/LeadForm';
+import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 
 // STATIC, and the reason is commercial rather than technical (Key Concept 8).
 // Conversion is measured on this page, so it must change when an editor changes
@@ -21,6 +24,37 @@ export const revalidate = false;
 
 // From Step 1, read out of WordPress rather than assumed.
 const HOBT_URI = '/hobt/';
+
+const cacheOptions = () => ({
+  revalidate: false as const,
+  tags: [pageTag('hobt'), listTag('page')],
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  readonly params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+
+  try {
+    const options = cacheOptions();
+    const data = await fetchGraphQL(HobtPromoDocument, { uri: HOBT_URI }, options);
+    const page = data.page;
+
+    if (page === null) return notFoundMetadata();
+
+    return yoastToMetadata({
+      seo: page.seo,
+      title: page.title,
+      summary: page.hobtPromo?.subheadline ?? null,
+      path: `/${locale}/hobt`,
+      ogType: 'website',
+    });
+  } catch {
+    return notFoundMetadata();
+  }
+}
 
 // From Step 1, read out of WordPress rather than assumed.
 export default async function HobtPage({
@@ -37,7 +71,7 @@ export default async function HobtPage({
     // The DATA cache: how long the GraphQL response may be reused. Matching the
     // segment value keeps the two honest — a long fetch cache under a short page
     // cache re-renders from stale data and looks like the page cache failing.
-    { revalidate: false, tags: [pageTag('hobt')] }
+    cacheOptions()
   );
 
   const promo = data.page?.hobtPromo;

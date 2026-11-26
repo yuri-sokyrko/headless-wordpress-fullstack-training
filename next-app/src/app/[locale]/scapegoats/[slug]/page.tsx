@@ -1,9 +1,12 @@
 import { notFound } from 'next/navigation';
 
+import type { Metadata } from 'next';
+
 import { IncidentCard } from '@/components/incidents/IncidentCard';
 import { ScapegoatBySlugDocument, ScapegoatSlugsDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag, termTag, taxonomyListTag } from '@/lib/graphql/tags';
+import { archiveMetadata, notFoundMetadata } from '@/lib/seo/yoastToMetadata';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -33,6 +36,41 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
   return params;
 }
 
+const cacheOptions = (slug: string) => ({
+  revalidate: 3600,
+  tags: [termTag('scapegoat', slug), listTag('incident')],
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  readonly params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+
+  try {
+    const options = cacheOptions(slug);
+    const data = await fetchGraphQL(
+      ScapegoatBySlugDocument,
+      { slug, first: INCIDENT_SHOWN },
+      options
+    );
+    const scapegoat = data.scapegoat;
+
+    if (scapegoat === null) return notFoundMetadata();
+
+    return archiveMetadata({
+      heading: scapegoat.name ?? 'Scapegoat',
+      description:
+        scapegoat.scapegoatProfile?.tagline ??
+        `Every incident this organisation blamed on ${scapegoat.name ?? 'them'}.`,
+      path: `/${locale}/scapegoats/${scapegoat.slug}`,
+    });
+  } catch {
+    return notFoundMetadata();
+  }
+}
+
 export default async function ScapegoatPage({
   params,
 }: {
@@ -47,7 +85,7 @@ export default async function ScapegoatPage({
     // TWO tags. The term page changes when the term changes, and when an
     // incident is published that carries it — which moves `count` and adds a
     // card. Lesson 18.3's webhook sends both.
-    { revalidate: 3600, tags: [termTag('scapegoat', slug), listTag('incident')] }
+    cacheOptions(slug)
   );
 
   const scapegoat = data.scapegoat;

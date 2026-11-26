@@ -1,10 +1,13 @@
 import { notFound } from 'next/navigation';
 import { draftMode } from 'next/headers';
 
+import type { Metadata } from 'next';
+
 import { ReviewBySlugDocument, ReviewSlugsDocument } from '@/gql/graphql';
 import { fetchGraphQL, fetchGraphQLAuthed } from '@/lib/graphql/client';
 import { reviewTag, listTag } from '@/lib/graphql/tags';
 import { readPreviewToken } from '@/lib/auth/cookies';
+import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 
@@ -19,6 +22,56 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
   );
 }
 
+const cacheOptions = (slug: string) => ({
+  revalidate: 3600,
+  tags: [reviewTag(slug), listTag('review')],
+});
+
+function describeReview(
+  techReview: {
+    techReviewFields?: {
+      readonly companyName?: string | null;
+      readonly ratingOverall: number | null;
+      readonly verdict: string | null;
+    } | null;
+  } | null
+): string | null {
+  const fields = techReview?.techReviewFields;
+  const parts = [
+    fields?.companyName != null ? `${fields?.companyName} scores` : null,
+    fields?.ratingOverall != null ? `${fields?.ratingOverall}/10` : null,
+    fields?.verdict != null ? `- ${fields?.verdict}` : null,
+  ].filter((part): part is string => part !== null);
+
+  return parts.length > 0 ? `${parts.join(' ')}.` : null;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  readonly params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+
+  try {
+    const options = cacheOptions(slug);
+    const data = await fetchGraphQL(ReviewBySlugDocument, { slug }, options);
+    const techReview = data.techReview;
+
+    if (techReview === null) return notFoundMetadata();
+
+    return yoastToMetadata({
+      seo: techReview.seo,
+      title: techReview.title,
+      summary: describeReview(techReview),
+      path: `/${locale}/reviews/${slug}`,
+      ogType: 'article',
+    });
+  } catch {
+    return notFoundMetadata();
+  }
+}
+
 export default async function ReviewsPage({
   params,
 }: {
@@ -30,11 +83,7 @@ export default async function ReviewsPage({
 
   const data =
     previewJwt === null
-      ? await fetchGraphQL(
-          ReviewBySlugDocument,
-          { slug },
-          { revalidate: 3600, tags: [reviewTag(slug), listTag('review')] }
-        )
+      ? await fetchGraphQL(ReviewBySlugDocument, { slug }, cacheOptions(slug))
       : await fetchGraphQLAuthed(
           ReviewBySlugDocument,
           { slug, asPreview: true },

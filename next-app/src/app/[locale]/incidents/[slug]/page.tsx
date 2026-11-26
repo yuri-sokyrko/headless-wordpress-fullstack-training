@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { draftMode } from 'next/headers';
 
+import type { Metadata } from 'next';
+
 import {
   IncidentBySlugDocument,
   IncidentSlugsDocument,
@@ -9,6 +11,7 @@ import {
 
 import { fetchGraphQL, fetchGraphQLAuthed } from '@/lib/graphql/client';
 import { incidentTag, listTag } from '@/lib/graphql/tags';
+import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 import { readPreviewToken } from '@/lib/auth/cookies';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
@@ -73,6 +76,78 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
   return bounded.map((slug) => ({ locale: 'en', slug }));
 }
 
+// THE cache options, written ONCE. generateMetadata and the component both pass this,
+// so the two fetches share a cache key and React memoizes them into ONE POST /graphql.
+// Let them drift and every incident page costs two WordPress queries — Key Concept 6.
+// The values are Lesson 10.3's policy table, unchanged by this lesson.
+const cacheOptions = (slug: string) => ({
+  revalidate: 3600,
+  tags: [incidentTag(slug), listTag('incident')],
+});
+
+/**
+ * A summary built from data YOAST HAS NEVER SEEN. `incident` is registered without
+ * excerpt support (appendix 03 §1), so there is no excerpt to fall back on — and the
+ * downtime, environment and resolution are a better description than an excerpt
+ * would have been. Lesson 19.1 Key Concept 9's promise, made concrete.
+ */
+function describeIncident(incident: {
+  readonly severities?: {
+    readonly nodes: ReadonlyArray<{ readonly name?: string | null } | null>;
+  } | null;
+  readonly incidentDetails?: {
+    readonly downtimeMinutes?: number | null;
+    readonly environment?: string | null;
+    readonly resolutionStatus?: string | null;
+  } | null;
+}): string | null {
+  const details = incident.incidentDetails;
+  const parts = [
+    incident.severities?.nodes[0]?.name ?? null,
+    details?.environment != null ? `${details.environment} enironment` : null,
+    typeof details?.downtimeMinutes === 'number'
+      ? `${Math.round(details.downtimeMinutes)} minutes of downtime`
+      : null,
+    details?.resolutionStatus != null ? `resolution: ${details.resolutionStatus}` : null,
+  ].filter((part): part is string => part !== null);
+
+  return parts.length > 0 ? `${parts.join(' · ')}.` : null;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  // Next 16: params is a Promise here too, including inside generateMetadata.
+  readonly params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+
+  try {
+    // The SAME options the component passes, bound to a local name so Verification
+    // check 13 can replace exactly one line and measure what divergence costs.
+    const options = cacheOptions(slug);
+    const data = await fetchGraphQL(IncidentBySlugDocument, { slug }, options);
+    const incident = data.incident;
+
+    // RETURN, never notFound() and never a throw. The page runs next, gets the same
+    // memoized null, and calls notFound() — so the reader gets a 404, not a 500.
+    if (incident === null) return notFoundMetadata();
+
+    return yoastToMetadata({
+      seo: incident.seo,
+      title: incident.title,
+      summary: describeIncident(incident),
+      path: `/${locale}/incidents/${slug}`,
+      ogType: 'article',
+    });
+  } catch {
+    // Transport failure. fetchGraphQL's 'partial' policy (Lesson 10.4) means a
+    // GraphQL error arrives as null data rather than a throw, so this branch is for
+    // the network being gone — and a metadata function that throws is a 500 page.
+    return notFoundMetadata();
+  }
+}
+
 export default async function IncidentPage({
   params,
 }: {
@@ -97,11 +172,7 @@ export default async function IncidentPage({
   // Next 16's fetch is uncached by default, so omitting the options IS the opt-out.
   const data =
     previewJwt === null
-      ? await fetchGraphQL(
-          IncidentBySlugDocument,
-          { slug },
-          { revalidate: 3600, tags: [incidentTag(slug), listTag('incident')] }
-        )
+      ? await fetchGraphQL(IncidentBySlugDocument, { slug }, cacheOptions(slug))
       : await fetchGraphQLAuthed(
           IncidentBySlugDocument,
           { slug, asPreview: true },

@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
+
 import { IncidentBrowser } from '@/components/incidents/IncidentBrowser';
 import { IncidentFilterProvider } from '@/components/incidents/IncidentFilterProvider';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag } from '@/lib/graphql/tags';
+import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
 import { IncidentsListDocument } from '@/gql/graphql';
 import type { IncidentsListQuery } from '@/gql/graphql';
 
@@ -10,6 +13,40 @@ import type { IncidentsListQuery } from '@/gql/graphql';
 // default cache of every fetch in this segment to no-store, and the cached
 // fetch is the entire point of this route (Key Concept 1).
 export const revalidate = 300;
+
+/** searchParams values are `string | string[] | undefined`. Take the first. */
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  readonly params: Promise<{ locale: string }>;
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const query = await searchParams;
+
+  const page = Number.parseInt(first(query.page) ?? '1', 10);
+
+  return archiveMetadata({
+    heading: 'All incidents',
+    description:
+      'Every outage, misconfiguration and 3am pager alert, with the blame fromally assigned.',
+    path: `/${locale}/incidents`,
+    // If your facet route paginates by CURSOR rather than by page number, drop this
+    // argument: a cursor URL is not a stable address and `filtered` already covers it.
+    page: Number.isFinite(page) ? page : 1,
+    // A faceted URL is one of unboundedly many views of the same 40 incidents.
+    // Do not let a crawler enumerate them — Key Concept 8.
+    filtered:
+      first(query.q) !== undefined ||
+      first(query.severity) !== undefined ||
+      first(query.scapegoat) !== undefined,
+  });
+}
 
 export default async function IncidentsPage({
   params,

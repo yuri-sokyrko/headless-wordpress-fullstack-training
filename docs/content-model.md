@@ -164,3 +164,15 @@ where each entry carries `__typename`, `clientId`, `parentClientId`, `name` and 
   **are** the set of blocks this app renders.
 - Blocks registered in JavaScript but not in PHP have no concrete type and arrive as the bare
   interface.
+
+## Who owns each <head> field (Lesson 19.2)
+
+| Output                        | Editor controls it via                            | Fallback if blank                          | Nobody can override                       |
+| ----------------------------- | ------------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
+| `<title>`                     | Yoast SEO title                                   | `${title} — Blame The Tech`                | —                                         |
+| `<meta name="description">`   | Yoast meta description                            | the route's own summary, then the layout's | —                                         |
+| `<link rel="canonical">`      | Yoast Advanced → canonical, for cross-domain only | the route's own path                       | the host, which is `NEXT_PUBLIC_SITE_URL` |
+| `<meta name="robots">`        | Yoast Advanced → allow search engines             | `index, follow`                            | —                                         |
+| `og:image`                    | Yoast Social → image                              | `/[locale]/opengraph-image`                | —                                         |
+| `og:title`, `og:description`  | Yoast Social                                      | the resolved title/description             | —                                         |
+| Archive and pagination titles | —                                                 | —                                          | the route owns them; Yoast has no node    |

@@ -1,10 +1,26 @@
-// next-app/src/app/[locale]/scapegoats/page.tsx
+import type { Metadata } from 'next';
+
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { ScapegoatLeaderboardDocument } from '@/gql/graphql';
 import { listTag, taxonomyListTag } from '@/lib/graphql/tags';
+import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
 
 export const revalidate = 600;
 export const dynamicParams = true;
+
+export async function generateMetadata({
+  params,
+}: {
+  readonly params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+
+  return archiveMetadata({
+    heading: 'The blame leaderboard',
+    description: 'Who or what has been held responsible, ranked by incident count.',
+    path: `/${locale}/scapegoats`,
+  });
+}
 
 export default async function ScapegoatsPage() {
   // The ten seeded terms from appendix 03 §2, ordered by wp_term_taxonomy.count.
