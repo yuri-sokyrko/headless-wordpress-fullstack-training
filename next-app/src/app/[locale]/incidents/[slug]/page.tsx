@@ -13,6 +13,7 @@ import { fetchGraphQL, fetchGraphQLAuthed } from '@/lib/graphql/client';
 import { incidentTag, listTag } from '@/lib/graphql/tags';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 import { readPreviewToken } from '@/lib/auth/cookies';
+import { breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 
@@ -191,8 +192,17 @@ export default async function IncidentPage({
   const confidence = details?.blameConfidence;
   const estimtedCostUsd = details?.estimatedCostUsd;
 
+  const jsonLd = jsonLdScriptProps([
+    breadcrumbJsonLd([
+      { name: 'Home', path: `/${locale}` },
+      { name: 'Incidents', path: `/${locale}/incidents` },
+      { name: incident.title ?? 'Incident', path: `/${locale}/incidents/${slug}` },
+    ]),
+  ]);
+
   return (
     <>
+      {jsonLd !== null && <script {...jsonLd} />}
       <h1>{incident.title}</h1>
 
       <dl>

@@ -7,7 +7,8 @@ import { fetchGraphQL, fetchGraphQLAuthed } from '@/lib/graphql/client';
 import { PostBySlugDocument, PostsSlugDocument } from '@/gql/graphql';
 import { postTag, listTag } from '@/lib/graphql/tags';
 import { readPreviewToken } from '@/lib/auth/cookies';
-import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
+import { articleJsonLd, breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
+import { notFoundMetadata, yoastToMetadata, stripTags } from '@/lib/seo/yoastToMetadata';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 
@@ -76,8 +77,30 @@ export default async function PostPage({
 
   if (post == null) notFound();
 
+  const jsonLd = jsonLdScriptProps([
+    articleJsonLd({
+      headline: post.title,
+      description: stripTags(post.excerpt ?? ''),
+      path: `/${locale}/blog/${slug}`,
+      datePublishedGmt: post.dateGmt,
+      dateModifiedGmt: post.modifiedGmt,
+      // If this is empty the Article node disappears, on purpose. A post with no
+      // WordPress author is a content bug and structured data should not paper
+      // over it — Key Concept 3.
+      authorName: post.author?.node?.name,
+      imageUrl: post.featuredImage?.node?.sourceUrl,
+    }),
+    breadcrumbJsonLd([
+      { name: 'Home', path: `/${locale}` },
+      { name: 'The blog', path: `/${locale}/blog` },
+      { name: post.title ?? 'Post', path: `/${locale}/blog/${slug}` },
+    ]),
+  ]);
+
   return (
     <>
+      {jsonLd !== null && <script {...jsonLd} />}
+
       <h1>{post.title ?? 'Untitled post'}</h1>
       {post.date ? <time dateTime={post.date}>{post.date.slice(0, 10)}</time> : null}
 

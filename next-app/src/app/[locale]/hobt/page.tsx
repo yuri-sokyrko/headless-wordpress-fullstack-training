@@ -11,6 +11,12 @@ import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag, pageTag } from '@/lib/graphql/tags';
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 import { LeadForm } from '@/components/hobt/LeadForm';
+import {
+  breadcrumbJsonLd,
+  faqEntriesFromBlocks,
+  faqJsonLd,
+  jsonLdScriptProps,
+} from '@/lib/seo/jsonLd';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 
 // STATIC, and the reason is commercial rather than technical (Key Concept 8).
@@ -81,8 +87,17 @@ export default async function HobtPage({
   // Lesson 10.4's not-found.tsx renders it.
   if (data.page == null || promo == null) notFound();
 
+  const jsonLd = jsonLdScriptProps([
+    faqJsonLd(faqEntriesFromBlocks(data.page?.editorBlocks)),
+    breadcrumbJsonLd([
+      { name: 'Home', path: `/${locale}` },
+      { name: data.page?.title ?? 'HOBT', path: `/${locale}/hobt` },
+    ]),
+  ]);
+
   return (
     <>
+      {jsonLd !== null && <script {...jsonLd} />}
       <HobtHero
         locale={locale}
         headline={promo.headline}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { draftMode } from 'next/headers';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { siteTag } from '@/lib/graphql/tags';
+import { jsonLdScriptProps, organizationJsonLd } from '@/lib/seo/jsonLd';
 import { SiteChromeDocument } from '@/gql/graphql';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -36,6 +37,13 @@ export default async function LocaleLayout({
     revalidate: 3600,
     tags: [siteTag()],
   });
+  const organization = jsonLdScriptProps([
+    organizationJsonLd({
+      name: chrome.generalSettings?.title,
+      description: chrome.generalSettings?.description,
+      socialLinks: chrome.siteSettings?.siteChrome?.socialLinks,
+    }),
+  ]);
   const { isEnabled: isPreview } = await draftMode();
 
   return (
@@ -59,6 +67,8 @@ export default async function LocaleLayout({
         </main>
 
         <Footer />
+
+        {organization !== null && <script {...organization} />}
       </body>
     </html>
   );

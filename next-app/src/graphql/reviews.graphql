@@ -22,6 +22,7 @@ query ReviewBySlug($slug: ID!, $asPreview: Boolean) {
       ratingDocs
       ratingIncidentResponse
       reviewedAt
+      companyName
       pros {
         item
       }

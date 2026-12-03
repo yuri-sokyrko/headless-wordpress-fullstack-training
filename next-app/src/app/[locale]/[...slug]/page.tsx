@@ -10,6 +10,7 @@ import { PageByUriDocument, PageUrisDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag, pageTag } from '@/lib/graphql/tags';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
+import { breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
 
 // Lesson 10.3's policy table. Pages change by editorial action, so 3600 until
 // Module 18's webhook makes it immediate.
@@ -96,8 +97,16 @@ export default async function WordPressPage({
   // never puts it in a sitemap. Lesson 10.4's not-found.tsx renders it.
   if (data.page == null) notFound();
 
+  const jsonLd = jsonLdScriptProps([
+    breadcrumbJsonLd([
+      { name: 'Home', path: `/${locale}` },
+      { name: data.page.title ?? 'Page', path: `/${locale}/${name}` },
+    ]),
+  ]);
+
   return (
     <>
+      {jsonLd !== null && <script {...jsonLd} />}
       <h1 className="text-3xl font-semibold tracking-tight">{data.page.title}</h1>
       <BlockRenderer blocks={data.page.editorBlocks} locale={locale} />
     </>

@@ -7,6 +7,7 @@ import { ReviewBySlugDocument, ReviewSlugsDocument } from '@/gql/graphql';
 import { fetchGraphQL, fetchGraphQLAuthed } from '@/lib/graphql/client';
 import { reviewTag, listTag } from '@/lib/graphql/tags';
 import { readPreviewToken } from '@/lib/auth/cookies';
+import { reviewJsonLd, breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
@@ -96,8 +97,24 @@ export default async function ReviewsPage({
 
   const f = techReview.techReviewFields;
 
+  const jsonLd = jsonLdScriptProps([
+    reviewJsonLd({
+      itemName: f?.companyName,
+      ratingValue: f?.ratingOverall,
+      datePublished: f?.reviewedAt,
+      path: `/${locale}/reviews/${slug}`,
+      reviewBody: f?.verdict,
+    }),
+    breadcrumbJsonLd([
+      { name: 'Home', path: `/${locale}` },
+      { name: 'The reviews', path: `/${locale}/reviews` },
+      { name: techReview.title ?? 'Review', path: `/${locale}/reviews/${slug}` },
+    ]),
+  ]);
+
   return (
     <>
+      {jsonLd !== null && <script {...jsonLd} />}
       <h1>{techReview.title ?? 'Untitled review'}</h1>
       <p>
         {f?.companyName ?? 'Unknown company'} · reviewed {f?.reviewedAt ?? 'date unknown'} · verdict{' '}
