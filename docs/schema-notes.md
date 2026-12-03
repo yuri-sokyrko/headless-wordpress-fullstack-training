@@ -134,3 +134,16 @@ Installed from a pinned GitHub release asset — the plugin is **not** in the .o
 `schema.graphql` grew from 17778 to 28191 lines (record both). Upgrading this plugin is a schema change:
 `npm run schema:pull`, read the diff for **removals**, `npm run codegen`, `npm run type-check`.
 Never `wp plugin update --all` on this project.
+
+## JSON-LD validation (Lesson 19.3)
+
+Validated with validator.schema.org, pasting the payload emitted by the running app.
+The Rich Results Test needs a PUBLIC URL and is deferred to the Vercel preview in Lesson 24.7.
+
+| Type           | Route validated           | Errors | Warnings | Note                                                                   |
+| -------------- | ------------------------- | ------ | -------- | ---------------------------------------------------------------------- |
+| Organization   | /en                       | 0      |          |                                                                        |
+| Article        | /en/blog/blog-01          | 0      |          |                                                                        |
+| Review         | /en/reviews/review-01     | 0      |          | itemReviewed is Organization by decision — Lesson 19.3 §4              |
+| BreadcrumbList | /en/incidents/incident-01 | 0      |          |                                                                        |
+| FAQPage        | /en/hobt                  | 0      |          | Valid schema.org; Google shows no FAQ rich result for a site like this |
