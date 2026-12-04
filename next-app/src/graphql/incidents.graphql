@@ -35,6 +35,7 @@ query IncidentSlugs($first: Int!, $after: String) {
     }
     nodes {
       slug
+      modifiedGmt
     }
   }
 }

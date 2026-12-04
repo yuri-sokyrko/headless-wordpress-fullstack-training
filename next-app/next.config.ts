@@ -30,6 +30,13 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2678400, // 31 days.
     dangerouslyAllowLocalIP: true,
   },
+
+  // Already Next's default. Stated explicitly because a default you rely on and
+  // never wrote down is a decision nobody made — and because every canonical from
+  // Lesson 19.2, every <loc> in sitemap.ts and every nav href assumes it. Next
+  // emits the enforcing 308 itself; there is nothing to add to redirects() for it.
+  trailingSlash: false,
+
   headers() {
     return [
       {
@@ -89,6 +96,80 @@ const nextConfig: NextConfig = {
       // condition.
     ];
   },
+
+  async redirects() {
+    // A RAW fetch and a hand-written query string, on purpose. next.config.ts is a
+    // plain Node module evaluated by the Next CLI: no `@/` alias, no 'server-only',
+    // no fetchGraphQL. This is the second and last place in the course where that is
+    // correct — /api/health in Lesson 09.5 was the first, for the same reason.
+    //
+    // Evaluated ONCE, at build time. An editor's 4pm redirect goes live at the next
+    // build. Key Concept 9 states the alternative and where the line is.
+    const endpoint = process.env.WP_GRAPHQL_ENDPOINT;
+
+    if (endpoint === undefined || endpoint === '') {
+      console.warn('[redirects] WP_GRAPHQL_ENDPOINT is unset — serving no redirects.');
+      return [];
+    }
+
+    type Row = { from?: unknown; to?: unknown; permanent?: unknown };
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: '{ siteSettings { siteChrome { bttRedirects { from to permanent } } } }',
+        }),
+        // A hanging WordPress must not hang CI. The redirect list is a network
+        // dependency of the build now, and this is half of what that costs.
+        signal: AbortSignal.timeout(5_000),
+      });
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      // WPGraphQL answers 200 with an `errors` array, so read the body, never the
+      // status — the same rule as everywhere else in the course.
+      const payload = (await response.json()) as {
+        data?: { siteSettings?: { siteChrome?: { bttRedirects?: Row[] | null } | null } | null };
+        errors?: unknown[];
+      };
+
+      if (payload.errors !== undefined && payload.errors.length > 0) {
+        throw new Error(`GraphQL errors: ${JSON.stringify(payload.errors)}`);
+      }
+
+      const rows = payload.data?.siteSettings?.siteChrome?.bttRedirects ?? [];
+
+      const redirects = rows.flatMap((row) => {
+        const source = typeof row.from === 'string' ? row.from.trim() : '';
+        const destination = typeof row.to === 'string' ? row.to.trim() : '';
+
+        // Validate at the boundary, because an editor typed this.
+        //  · a source must be a path, or Next refuses the whole config
+        //  · a destination is a path or an absolute http(s) URL
+        //  · source === destination is an INFINITE LOOP, not a typo to tolerate
+        if (!source.startsWith('/')) return [];
+        if (!destination.startsWith('/') && !/^https?:\/\//.test(destination)) return [];
+        if (source === destination) return [];
+
+        // `permanent: true` emits 308, `false` emits 307 — NOT 301. Both preserve
+        // the method, and Google treats 301 and 308 identically. Key Concept 9.
+        return [{ source, destination, permanent: row.permanent === true }];
+      });
+
+      console.log(`[redirects] ${redirects.length} rule(s) from WordPress.`);
+      return redirects;
+    } catch (error) {
+      // FAIL SOFT. Zero redirects and a successful build beats a build that cannot
+      // ship. The warning is loud so the gap is visible in CI logs.
+      console.warn(
+        `[redirects] WordPress unreachable (${String(error)}) — serving no redirects rather than failing the build.`
+      );
+      return [];
+    }
+  },
+
   experimental: {
     serverActions: {
       // Next rejects a Server Action POST whose Origin does not match the Host.

@@ -23029,6 +23029,36 @@ type SiteChromeSocialLinks implements SiteChromeSocialLinks_Fields & AcfFieldGro
   url: String
 }
 
+"Interface representing fields of the ACF &quot;SiteChromeBttRedirects&quot; Field Group"
+interface SiteChromeBttRedirects_Fields implements AcfFieldGroup & AcfFieldGroupFields {
+  "The name of the field group"
+  fieldGroupName: String @deprecated(reason: "Use __typename instead")
+
+  "The old path, starting with a slash. Include the locale prefix: /en/blog/old-slug"
+  from: String
+
+  "On = 308 (permanent). Off = 307 (temporary). Both preserve the request method."
+  permanent: Boolean
+
+  "The new path, starting with a slash — or a full https:// URL to send traffic off-site."
+  to: String
+}
+
+"The &quot;SiteChromeBttRedirects&quot; Field Group. Added to the Schema by &quot;WPGraphQL for ACF&quot;."
+type SiteChromeBttRedirects implements SiteChromeBttRedirects_Fields & AcfFieldGroup & AcfFieldGroupFields {
+  "The name of the field group"
+  fieldGroupName: String @deprecated(reason: "Use __typename instead")
+
+  "The old path, starting with a slash. Include the locale prefix: /en/blog/old-slug"
+  from: String
+
+  "On = 308 (permanent). Off = 307 (temporary). Both preserve the request method."
+  permanent: Boolean
+
+  "The new path, starting with a slash — or a full https:// URL to send traffic off-site."
+  to: String
+}
+
 "Provides access to fields of the &quot;SiteChrome&quot; ACF Field Group via the &quot;siteChrome&quot; field"
 interface WithAcfSiteChrome {
   "Fields of the SiteChrome ACF Field Group"
@@ -23037,6 +23067,9 @@ interface WithAcfSiteChrome {
 
 "The &quot;SiteChrome&quot; Field Group. Added to the Schema by &quot;WPGraphQL for ACF&quot;."
 type SiteChrome implements SiteChrome_Fields & AcfFieldGroup & AcfFieldGroupFields {
+  "Old path -&gt; new path. Applied at BUILD time by next.config.ts, so a new row goes live at the next deploy. Both paths start with a slash. Keep this list under a few dozen rows: an options page loads as one serialized wp_options row."
+  bttRedirects: [SiteChromeBttRedirects]
+
   "The name of the field group"
   fieldGroupName: String @deprecated(reason: "Use __typename instead")
 
@@ -23061,6 +23094,9 @@ type SiteChrome implements SiteChrome_Fields & AcfFieldGroup & AcfFieldGroupFiel
 
 "Interface representing fields of the ACF &quot;SiteChrome&quot; Field Group"
 interface SiteChrome_Fields implements AcfFieldGroup & AcfFieldGroupFields {
+  "Old path -&gt; new path. Applied at BUILD time by next.config.ts, so a new row goes live at the next deploy. Both paths start with a slash. Keep this list under a few dozen rows: an options page loads as one serialized wp_options row."
+  bttRedirects: [SiteChromeBttRedirects]
+
   "The name of the field group"
   fieldGroupName: String @deprecated(reason: "Use __typename instead")
 

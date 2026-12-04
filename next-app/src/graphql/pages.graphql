@@ -19,6 +19,7 @@ query PageUris($first: Int!) {
     nodes {
       id
       uri
+      modifiedGmt
     }
   }
 }

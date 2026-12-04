@@ -596,3 +596,15 @@ number, change `TIMEOUT_MS`.
   to detect a deliberate cross-domain canonical.
 - The WordPress origin is derived from `WP_GRAPHQL_ENDPOINT`. There is no second environment
   variable naming the same host twice.
+- **Apex, not `www`.** `NEXT_PUBLIC_SITE_URL` is `https://blamethe.tech`. The `www` host is
+  redirected at the platform (Lesson 24.7), never in `redirects()`: a platform redirect happens
+  before the application starts, an application redirect pays a cold start to say "go elsewhere".
+- **`trailingSlash: false`,** stated explicitly in `next.config.ts` although it is Next's
+  default. Every canonical, every `<loc>` in `sitemap.ts` and every nav `href` assumes it, and
+  Next emits the enforcing 308 itself.
+- **The sitemap is regenerated, not proxied.** Yoast's XML sitemap is switched off. The URL list
+  is produced by the code that knows the routes; the cost is that a new route needs a new sitemap
+  entry and nothing warns you.
+- **Redirects live in WordPress** (`siteSettings.siteChrome.bttRedirects`) and are compiled into
+  `next.config.ts` at build time. An editor's new redirect goes live at the next build. The fetch
+  has a 5 s timeout and fails soft: no redirects, successful build.

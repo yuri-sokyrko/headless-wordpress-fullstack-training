@@ -36,6 +36,7 @@ query PostsSlug($first: Int!) {
   posts(first: $first, where: { status: PUBLISH }) {
     nodes {
       slug
+      modifiedGmt
     }
   }
 }

@@ -116,6 +116,67 @@
       "ui": 1,
       "ui_on_text": "Open",
       "ui_off_text": "Closed"
+    },
+    {
+      "key": "field_settings_btt_redirects",
+      "label": "Redirects",
+      "name": "btt_redirects",
+      "type": "repeater",
+      "instructions": "Old path -> new path. Applied at BUILD time by next.config.ts, so a new row goes live at the next deploy. Both paths start with a slash. Keep this list under a few dozen rows: an options page loads as one serialized wp_options row.",
+      "required": 0,
+      "conditional_logic": 0,
+      "wrapper": { "width": "", "class": "", "id": "" },
+      "layout": "table",
+      "pagination": 0,
+      "min": 0,
+      "max": 50,
+      "collapsed": "",
+      "button_label": "Add redirect",
+      "rows_per_page": 20,
+      "sub_fields": [
+        {
+          "key": "field_settings_btt_redirects_from",
+          "label": "From",
+          "name": "from",
+          "type": "text",
+          "instructions": "The old path, starting with a slash. Include the locale prefix: /en/blog/old-slug",
+          "required": 1,
+          "conditional_logic": 0,
+          "wrapper": { "width": "40", "class": "", "id": "" },
+          "default_value": "",
+          "maxlength": 500,
+          "parent_repeater": "field_settings_btt_redirects"
+        },
+        {
+          "key": "field_settings_btt_redirects_to",
+          "label": "To",
+          "name": "to",
+          "type": "text",
+          "instructions": "The new path, starting with a slash — or a full https:// URL to send traffic off-site.",
+          "required": 1,
+          "conditional_logic": 0,
+          "wrapper": { "width": "40", "class": "", "id": "" },
+          "default_value": "",
+          "maxlength": 500,
+          "parent_repeater": "field_settings_btt_redirects"
+        },
+        {
+          "key": "field_settings_btt_redirects_permanent",
+          "label": "Permanent",
+          "name": "permanent",
+          "type": "true_false",
+          "instructions": "On = 308 (permanent). Off = 307 (temporary). Both preserve the request method.",
+          "required": 0,
+          "conditional_logic": 0,
+          "wrapper": { "width": "20", "class": "", "id": "" },
+          "message": "",
+          "default_value": 1,
+          "ui": 1,
+          "ui_on_text": "308",
+          "ui_off_text": "307",
+          "parent_repeater": "field_settings_btt_redirects"
+        }
+      ]
     }
   ],
   "location": [
@@ -140,5 +201,5 @@
   "graphql_field_name": "siteChrome",
   "map_graphql_types_from_location_rules": 0,
   "graphql_types": "",
-  "modified": 1730000000
+  "modified": 1750000000
 }

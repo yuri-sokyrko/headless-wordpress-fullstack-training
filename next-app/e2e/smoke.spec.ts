@@ -33,12 +33,7 @@ const ROUTES: readonly Route[] = [
  *
  * Start this array EMPTY. Run the suite. Read what comes out. Only then add.
  */
-const CONSOLE_ALLOWLIST: readonly RegExp[] = [
-  // Chromium reports a missing subresource as a console error. There is no
-  // favicon until Lesson 19.4 adds `src/app/icon.svg`, and proxy already excludes
-  // the path from the locale redirect. Delete this entry in Module 19.
-  /favicon\.ico/,
-];
+const CONSOLE_ALLOWLIST: readonly RegExp[] = [];
 
 /** Collects console errors and uncaught page exceptions for one page. */
 function collectPageErrors(page: Page): string[] {

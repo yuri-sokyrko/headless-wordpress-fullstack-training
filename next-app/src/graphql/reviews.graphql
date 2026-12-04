@@ -37,6 +37,7 @@ query ReviewSlugs($first: Int!) {
   techReviews(first: $first, where: { status: PUBLISH }) {
     nodes {
       slug
+      modifiedGmt
     }
   }
 }
