@@ -21,6 +21,8 @@ use WP_CLI;
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/translations.php';
+
 // The first statement after the guard. wp_get_environment_type() reads the
 // WP_ENVIRONMENT_TYPE constant from wp-config.php first, then the environment
 // variable. Returning here means the command does not EXIST rather than failing,
@@ -37,6 +39,17 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 
 /** The dump's first line. An SQL comment, so `wp db import` ignores it. */
 const DIGEST_PREFIX = '-- btt-seed-digest: ';
+
+/**
+ * Published incident posts in a correct fixture.
+ *
+ * 40 English originals + 10 German + 5 Ukrainian = 55, from Lesson 20.1's
+ * translation matrix. `wp_count_posts()` is a grouped COUNT(*) on wp_posts with
+ * no language awareness, so this is the total across all three languages, and it
+ * is deliberately the total: the assertion means "this dump is the fixture", and
+ * the fixture has three languages in it now.
+ */
+const FIXTURE_INCIDENTS = 55;
 
 /**
  * Human-readable output, on STDERR, always.
@@ -62,6 +75,9 @@ function seeder_inputs(): array {
 		$dir . '/seed.php',
 		$dir . '/migrations.php',
 		$dir . '/blame-command.php',
+		// Lesson 20.1. Not under $dir: the linker is an mu-plugin, for the reason
+		// its own file header gives. It is still a seeder input.
+		__DIR__ . '/translations.php',
 	);
 
 	sort( $files );
@@ -185,12 +201,13 @@ final class Fixture_Command {
 
 		$count = incident_count();
 
-		if ( 40 !== $count ) {
+		if ( FIXTURE_INCIDENTS !== $count ) {
 			WP_CLI::error(
 				sprintf(
-					'Imported, but there are %d published incidents rather than 40. '
+					'Imported, but there are %d published incidents rather than %d. '
 					. 'The dump is not a seeded fixture — re-export it.',
-					$count
+					$count,
+					FIXTURE_INCIDENTS
 				)
 			);
 		}

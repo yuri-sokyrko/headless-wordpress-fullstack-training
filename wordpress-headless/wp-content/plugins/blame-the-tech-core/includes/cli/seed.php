@@ -26,7 +26,7 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 /**
  * Bumped whenever the fixture content changes shape.
 */
-const SEED_VERSION = '1.0.0';
+const SEED_VERSION = '1.1.0';
 
 /**
  * The seeder's only clock. Never time(), never current_time().
@@ -948,6 +948,16 @@ function seed_all( array $assoc_args ): void {
 		'menu_items'    => seed_menu(),
 		'site_settings' => seed_site_settings(),
 	);
+
+	/**
+	 * THE LAST PHASE. A translation group is a relationship between posts, so it
+	 * cannot exist until every post in every language does — Key Concept 9.
+	 *
+	 * A filter rather than a call: the linker lives in mu-plugins, which the
+	 * production image does not contain. Nothing listening returns 0, and
+	 * `translations 0` is the honest output for a production seed.
+	 */
+	$counts['translations'] = (int) apply_filters('btt_seed_translations', 0);
 
 	// Term counts are maintained incrementally, so recount once at the end and
 	// the Module 05 leaderboard is correct on its first read.

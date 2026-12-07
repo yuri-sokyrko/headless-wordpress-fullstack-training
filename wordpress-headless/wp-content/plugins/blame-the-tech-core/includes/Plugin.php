@@ -46,6 +46,7 @@ final class Plugin {
 		'includes/graphql/mutation-submit-hobt-lead.php',
 		'includes/graphql/performance.php',
 		'includes/graphql/mutation-verify-developer.php',
+		'includes/polylang.php',
 	);
 
 	/**
@@ -57,6 +58,7 @@ final class Plugin {
 		'includes/cli/migrations.php',
 		'includes/cli/seed.php',
 		'includes/cli/blame-command.php',
+		'includes/cli/ensure-languages.php',
 	);
 
 	/**

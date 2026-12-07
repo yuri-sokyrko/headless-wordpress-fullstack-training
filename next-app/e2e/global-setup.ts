@@ -132,11 +132,17 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   }
 
   // 4. Assert the state the specs are about to rely on.
-  const count = wp(['post', 'list', '--post_type=incident', '--format=count']);
 
-  if (count !== '40') {
-    fail([`Expected 40 incidents after the import, found ${count}.`]);
+  // 40 English + 10 German + 5 Ukrainian, from Lesson 20.1's translation matrix.
+  // `wp post list` goes through WP_Query, and with Polylang active a WP_Query
+  // without `lang` is answered per Polylang's own context rules — so this asks
+  // wp_count_posts() instead, which is a plain grouped COUNT(*) and cannot be
+  // filtered by language.
+  const count = wp(['eval', 'echo (int) wp_count_posts("incident")->publish;']);
+
+  if (count !== '55') {
+    fail([`Expected 55 incidents after the import, found ${count}.`]);
   }
 
-  console.log('[e2e] database reset from fixtures/seeded.sql — 40 incidents.');
+  console.log('[e2e] database reset from fixtures/seeded.sql — 55 incidents.');
 }
