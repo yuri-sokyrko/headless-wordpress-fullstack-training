@@ -760,7 +760,7 @@ export function requireLocalisedNode<T extends LocalisedNode>(
 }
 
 /** `/de` + `/ueber-uns/` → `/de/ueber-uns`. The Lesson 11.3 menu mapper, reused verbatim. */
-export function localePathForUri(locale: Locale, node: TranslationLink): string {
+export function localePathFromUri(locale: Locale, node: TranslationLink): string {
   return toLocalePath(node.uri ?? null, locale);
 }
 ```
@@ -798,8 +798,8 @@ import { DEFAULT_LOCALE, LOCALES } from '@/lib/i18n/locale';
 
 ### Step 6: Thread the locale through every call site
 
-Work the `type-check` list from Step 4. Two representative files in full; the rest follow the
-table.
+Work the `type-check` list from Step 4. Two representative files, shown as the lines that
+change against the pages you already have; the rest follow the table.
 
 The list route — a connection, so the locale is a variable:
 
@@ -833,56 +833,125 @@ import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
 The detail route — a single node, so the locale is an assertion:
 
 ```tsx
-// next-app/src/app/[locale]/incidents/[slug]/page.tsx — the fetch and the guard
-import { notFound } from 'next/navigation';
+// next-app/src/app/[locale]/incidents/[slug]/page.tsx — ONLY the lines that change.
+// Everything else in the file (revalidate, dynamicParams, PAGE_SIZE, cacheOptions,
+// describeIncident, the JSON-LD, the <dl>) stays exactly as Lessons 10 and 19 left it.
 
-import { IncidentBySlugDocument, IncidentSlugsDocument } from '@/gql/graphql';
-import { fetchGraphQL } from '@/lib/graphql/client';
-import { incidentTag, listTag } from '@/lib/graphql/tags';
-import {
-  LOCALES,
-  isLocale,
-  localeToLanguageCode,
-  requireLocalisedNode,
-} from '@/lib/i18n/locale';
+// 1. Imports — add ONE line, below the Yoast / JSON-LD imports. `notFound` and
+//    `draftMode` are already imported.
+import { LOCALES, isLocale, localeToLanguageCode, requireLocalisedNode } from '@/lib/i18n/locale';
 
+// 2. `PRERENDER_LIMIT` is now a limit PER LOCALE. The comment above it still says
+//    "100"; the number does not change, what it counts does.
+
+// 3. generateStaticParams — the existing cursor loop is kept, and wrapped once
+//    per locale. The slugs differ per locale (there is no language-agnostic list of
+//    slugs and there never will be), so each locale gets its own `$language`
+//    variable and its own cursor. Lesson 18.1 owns how large the pre-rendered set
+//    should be; this changes what it iterates, not how much of it there is.
 export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string }>> {
-  // One query PER LOCALE, because the slugs differ per locale — there is no
-  // language-agnostic list of slugs and there never will be. Lesson 18.1 owns how
-  // large the pre-rendered set should be; this changes what it iterates, not how
-  // much of it there is.
-  const perLocale = await Promise.all(
-    LOCALES.map(async (locale) => {
-      const data = await fetchGraphQL(
+  const params: Array<{ locale: string; slug: string }> = [];
+  let queries = 0;
+
+  for (const locale of LOCALES) {
+    const slugs: string[] = [];
+    let after: string | null = null;
+
+    for (;;) {
+      const data: IncidentSlugsQuery = await fetchGraphQL(
         IncidentSlugsDocument,
-        { first: 100, language: localeToLanguageCode(locale) },
+        { first: PAGE_SIZE, language: localeToLanguageCode(locale), after },
+        // Tags UNCHANGED — locale-scoped tags are Lesson 20.4.
         { revalidate: 3600, tags: [listTag('incident')] }
       );
 
-      return (data.incidents?.nodes ?? []).map((node) => ({ locale, slug: node?.slug ?? '' }));
-    })
+      queries += 1;
+
+      for (const node of data.incidents?.nodes ?? []) {
+        if (typeof node?.slug === 'string') {
+          slugs.push(node.slug);
+        }
+      }
+
+      const info = data.incidents?.pageInfo;
+
+      if (
+        info?.hasNextPage !== true ||
+        typeof info.endCursor !== 'string' ||
+        (PRERENDER_LIMIT !== null && slugs.length >= PRERENDER_LIMIT)
+      ) {
+        break;
+      }
+
+      after = info.endCursor;
+    }
+
+    const bounded = PRERENDER_LIMIT === null ? slugs : slugs.slice(0, PRERENDER_LIMIT);
+
+    // `locale` is the real one now — it was the literal 'en' before this lesson.
+    params.push(...bounded.map((slug) => ({ locale, slug })));
+  }
+
+  console.log(
+    `[btt] prerender incidents: ${params.length} pages across ${LOCALES.length} locales, ` +
+      `${queries} GraphQL queries, bound ${PRERENDER_LIMIT ?? 'NONE'} per locale`
   );
 
-  return perLocale.flat().filter((entry) => entry.slug !== '');
+  return params;
 }
 
-// …inside the component:
-//   const { locale, slug } = await params;
-//   if (!isLocale(locale)) notFound();
+// 4. generateMetadata — the query is unchanged (`{ slug }`, no language: Key
+//    Concept 3). Only the guard is new, inside the existing `try`, because a
+//    metadata function must RETURN for a bad locale, never throw. It does not call
+//    requireLocalisedNode: the redirect belongs to the page, which runs next and
+//    receives the same memoized fetch.
 //
-//   const data = await fetchGraphQL(
-//     IncidentBySlugDocument,
-//     { slug },
-//     { revalidate: 3600, tags: [incidentTag(slug), listTag('incident')] }
-//   );
+//      const { locale, slug } = await params;
 //
-//   // notFound(), a 307 to the German URL, or a 307 to /en with ?from= — one
-//   // function, four cases, zero branches in this file.
-//   const incident = requireLocalisedNode(data.incident, {
-//     locale,
-//     href: (target, node) => `/${target}/incidents/${node.slug ?? ''}`,
-//   });
+//      try {
+//        if (!isLocale(locale)) return notFoundMetadata();
+//
+//        const options = cacheOptions(slug);
+//        const data = await fetchGraphQL(IncidentBySlugDocument, { slug }, options);
+//        …                                    // `path: `/${locale}/incidents/${slug}`` already uses locale
+
+// 5. The component — the draft/published split is UNTOUCHED. Both branches already
+//    select `...TranslationFields` (Step 4), so the guard sits after the split and
+//    covers a preview exactly as it covers a published page.
+//
+//    Replace `if (!incident) notFound();` and the line above it:
+//
+//      const { slug, locale } = await params;
+//      if (!isLocale(locale)) notFound();
+//
+//      …draftMode / fetchGraphQL / fetchGraphQLAuthed exactly as before…
+//
+//      // notFound(), a 307 to the German URL, or a 307 to /en with ?from= — one
+//      // function, four cases, zero branches in this file. It returns the node
+//      // non-null, so the old `const { incident } = data` / `if (!incident)
+//      // notFound()` pair collapses into this one statement.
+//      const incident = requireLocalisedNode(data.incident, {
+//        locale,
+//        href: (target, node) => `/${target}/incidents/${node.slug ?? ''}`,
+//      });
+//
+//    `locale` is narrowed to `Locale` by `isLocale`, so the breadcrumb JSON-LD and
+//    `<BlockRenderer locale={locale}>` below keep compiling unchanged.
 ```
+
+Three things to keep straight in this file, because they are where the course's real page
+differs from a plain one:
+
+- **The preview path is not localised separately.** A draft fetched through
+  `fetchGraphQLAuthed` takes `{ slug, asPreview: true }` — still no `language`. The guard is
+  shared, so an editor previewing the German draft at `/en/incidents/…` is redirected the same
+  way a reader would be.
+- **`cacheOptions(slug)` is untouched.** Both fetches still share one cache key, so
+  `generateMetadata` and the page stay a single `POST /graphql`. The slug is globally unique
+  (Key Concept 9), so no locale is needed in the key until Lesson 20.4.
+- **`generateStaticParams` returns real locales.** Before this lesson it returned
+  `locale: 'en'` for every slug; with `dynamicParams = true` the German pages would have
+  rendered on demand, but never been pre-rendered.
 
 The rest, mechanically:
 
@@ -895,7 +964,7 @@ The rest, mechanically:
 | `[locale]/blog/[slug]/page.tsx` | `PostSlugs` | `PostBySlug` | `/${l}/blog/${slug}` |
 | `[locale]/reviews/page.tsx` | `ReviewsList` | — | — |
 | `[locale]/reviews/[slug]/page.tsx` | `ReviewSlugs` | `ReviewBySlug` | `/${l}/reviews/${slug}` |
-| `[locale]/[...slug]/page.tsx` | `PageUris` | `PageByUri` | `localePathForUri` |
+| `[locale]/[...slug]/page.tsx` | `PageUris` | `PageByUri` | `localePathFromUri` |
 | `[locale]/hobt/page.tsx` | — | `HobtPromo` | Step 7 |
 | `components/blocks/IncidentTicker.tsx` | `IncidentTicker` | — | — |
 | `[locale]/scapegoats/page.tsx` | **no change** | — | — |
@@ -926,45 +995,60 @@ locales), while the page behind it has the slug `hobt-de`. So the route resolves
 page by its stable URI, then follows the translation map.
 
 ```tsx
-// next-app/src/app/[locale]/hobt/page.tsx — the fetch, localised
-import { notFound, redirect } from 'next/navigation';
+// next-app/src/app/[locale]/hobt/page.tsx — the fetch, localised.
+// Imports: add `redirect` to the next/navigation import, and
+//   import { DEFAULT_LOCALE, isLocale, siblingIn, type Locale } from '@/lib/i18n/locale';
+// `HOBT_URI` and `cacheOptions()` (revalidate: false) are the ones the page already has.
 
-import { HobtPromoDocument } from '@/gql/graphql';
-import { fetchGraphQL } from '@/lib/graphql/client';
-import { listTag, pageTag } from '@/lib/graphql/tags';
-import { DEFAULT_LOCALE, isLocale, siblingIn } from '@/lib/i18n/locale';
+type HobtPage = NonNullable<Awaited<ReturnType<typeof fetchHobtSource>>['page']>;
 
-// …inside the component:
+const fetchHobtSource = () => fetchGraphQL(HobtPromoDocument, { uri: HOBT_URI }, cacheOptions());
+
+// `null` = no page at all; 'untranslated' = the English page has no sibling here.
+// `/hobt/` is the ENGLISH uri and it never changes, which is what makes it a usable
+// key (Lesson 11.5 read it out of WordPress). generateMetadata and the page both
+// call this, and the fetches share cache keys.
+async function resolveHobtPage(locale: Locale): Promise<HobtPage | 'untranslated' | null> {
+  const source = await fetchHobtSource();
+
+  if (source.page == null) return null;
+  if (locale === DEFAULT_LOCALE) return source.page;
+
+  const sibling = siblingIn(source.page, locale);
+
+  if (sibling === null) return 'untranslated';
+
+  const translated = await fetchGraphQL(
+    HobtPromoDocument,
+    { uri: sibling.uri ?? '' },
+    cacheOptions()
+  );
+
+  return translated.page ?? null;
+}
+
+// generateMetadata, inside the existing `try`:
+//   if (!isLocale(locale)) return notFoundMetadata();
+//   const page = await resolveHobtPage(locale);
+//   if (page === null || page === 'untranslated') return notFoundMetadata();
+//   …yoastToMetadata({ seo: page.seo, … }) as before
+
+// The component, replacing the single fetch and the `promo == null` check:
 //   const { locale } = await params;
 //   if (!isLocale(locale)) notFound();
 //
-//   const options = { revalidate: 60, tags: [pageTag('hobt'), listTag('page')] };
+//   const resolved = await resolveHobtPage(locale);
+//   if (resolved === null) notFound();
 //
-//   // `/hobt/` is the ENGLISH uri and it never changes, which is what makes it a
-//   // usable key. Lesson 11.5 read this value out of WordPress rather than
-//   // guessing it; the same value still applies.
-//   const source = await fetchGraphQL(HobtPromoDocument, { uri: '/hobt/' }, options);
+//   // No translated landing page: the default locale, flagged. The same policy
+//   // as every node route, reached through a different door.
+//   if (resolved === 'untranslated') redirect(`/${DEFAULT_LOCALE}/hobt?from=${locale}`);
 //
-//   if (source.page == null) notFound();
+//   const page = resolved;
+//   const promo = page.hobtPromo;
+//   if (promo == null) notFound(); // field group never saved
 //
-//   let page = source.page;
-//
-//   if (locale !== DEFAULT_LOCALE) {
-//     const sibling = siblingIn(source.page, locale);
-//
-//     // No translated landing page: the default locale, flagged. The same policy
-//     // as every node route, reached through a different door.
-//     if (sibling === null) redirect(`/${DEFAULT_LOCALE}/hobt?from=${locale}`);
-//
-//     const translated = await fetchGraphQL(
-//       HobtPromoDocument,
-//       { uri: sibling.uri ?? '' },
-//       options
-//     );
-//
-//     if (translated.page == null) notFound();
-//     page = translated.page;
-//   }
+// …and `data.page.…` becomes `page.…` in the JSON-LD and BlockRenderer.
 ```
 
 **The cost, stated plainly: `/de/hobt` and `/uk/hobt` cost two WordPress requests instead of
@@ -994,7 +1078,9 @@ The catch-all needs the opposite fix — it can reach a page it should not:
 
 `generateStaticParams` in the same file loops locales exactly as the incident route does, and
 `.map((segments) => ({ locale: 'en', slug: segments }))` — the hard-coded `'en'` Lesson 14.4
-left there — is the line that changes.
+left there — is the line that changes. The route's `href` is `localePathFromUri` from
+`locale.ts`, not a template string: a WordPress `uri` already starts with `/`, so
+`` `/${target}/${node.uri}` `` would produce `/de//ueber-uns/`.
 
 **Verify §7:**
 
