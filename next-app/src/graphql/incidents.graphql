@@ -3,11 +3,26 @@
 # Fields deleted in Lesson 10.5's audit: databaseId (nothing renders a WP integer id),
 # blameScore (a computed field the card does not display).
 
-query IncidentsList($first: Int!, $after: String, $search: String) {
+# The language is a REQUIRED variable on every connection: a call site that forgets
+# it does not compile. Single-node lookups by slug take no language argument —
+# there is nothing to make required, so they select the language and the route
+# asserts on it (Key Concept 3).
+
+query IncidentsList(
+  $first: Int!
+  $language: LanguageCodeFilterEnum!
+  $after: String
+  $search: String
+) {
   incidents(
     first: $first
     after: $after
-    where: { status: PUBLISH, search: $search, orderby: { field: DATE, order: DESC } }
+    where: {
+      status: PUBLISH
+      language: $language
+      search: $search
+      orderby: { field: DATE, order: DESC }
+    }
   ) {
     pageInfo {
       hasNextPage
@@ -24,11 +39,12 @@ query IncidentBySlug($slug: ID!, $asPreview: Boolean) {
   incident(id: $slug, idType: SLUG, asPreview: $asPreview) {
     ...IncidentDetailFields
     ...SeoFields
+    ...TranslationFields
   }
 }
 
-query IncidentSlugs($first: Int!, $after: String) {
-  incidents(first: $first, after: $after, where: { status: PUBLISH }) {
+query IncidentSlugs($first: Int!, $language: LanguageCodeFilterEnum!, $after: String) {
+  incidents(first: $first, after: $after, where: { status: PUBLISH, language: $language }) {
     pageInfo {
       hasNextPage
       endCursor
@@ -40,16 +56,16 @@ query IncidentSlugs($first: Int!, $after: String) {
   }
 }
 
-query HomepageFeeds($featuredCount: Int!, $recentCount: Int!) {
+query HomepageFeeds($featuredCount: Int!, $recentCount: Int!, $language: LanguageCodeFilterEnum!) {
   catastrophic: incidents(
     first: $featuredCount
-    where: { status: PUBLISH, severityIn: ["s1-catastrophic"] }
+    where: { status: PUBLISH, language: $language, severityIn: ["s1-catastrophic"] }
   ) {
     nodes {
       ...IncidentCardFields
     }
   }
-  recent: incidents(first: $recentCount, where: { status: PUBLISH }) {
+  recent: incidents(first: $recentCount, where: { status: PUBLISH, language: $language }) {
     nodes {
       ...IncidentCardFields
     }
@@ -65,10 +81,15 @@ query HomepageFeeds($featuredCount: Int!, $recentCount: Int!) {
 # 06.1 §9). No `taxQuery` exists in this schema — 05.2 §6 refuses the extension
 # that would add one. A `[String!]!` variable is accepted in a `[String]`
 # position, so the variable keeps its own non-null contract with the component.
-query IncidentTicker($first: Int!, $severities: [String!]!) {
+query IncidentTicker($first: Int!, $language: LanguageCodeFilterEnum!, $severities: [String!]!) {
   incidents(
     first: $first
-    where: { status: PUBLISH, orderby: { field: DATE, order: DESC }, severityIn: $severities }
+    where: {
+      status: PUBLISH
+      language: $language
+      orderby: { field: DATE, order: DESC }
+      severityIn: $severities
+    }
   ) {
     nodes {
       ...IncidentCardFields

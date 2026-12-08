@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import type { Metadata } from 'next';
 
@@ -18,6 +18,7 @@ import {
   jsonLdScriptProps,
 } from '@/lib/seo/jsonLd';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
+import { DEFAULT_LOCALE, isLocale, siblingIn, type Locale } from '@/lib/i18n/locale';
 
 // STATIC, and the reason is commercial rather than technical (Key Concept 8).
 // Conversion is measured on this page, so it must change when an editor changes
@@ -36,6 +37,38 @@ const cacheOptions = () => ({
   tags: [pageTag('hobt'), listTag('page')],
 });
 
+type HobtPage = NonNullable<Awaited<ReturnType<typeof fetchHobtSource>>['page']>;
+
+const fetchHobtSource = () => fetchGraphQL(HobtPromoDocument, { uri: HOBT_URI }, cacheOptions());
+
+/**
+ * The landing page for `locale`: `null` when there is no page at all, `'untranslated'`
+ * when the English page exists but has no sibling in this locale.
+ *
+ * `/hobt/` is the ENGLISH uri and it never changes, which is what makes it a usable
+ * key. Lesson 11.5 read this value out of WordPress rather than guessing it. The
+ * translated page is reached through the translation map, never by guessing `hobt-de`.
+ * Both generateMetadata and the page call this, and the fetches share cache keys.
+ */
+async function resolveHobtPage(locale: Locale): Promise<HobtPage | 'untranslated' | null> {
+  const source = await fetchHobtSource();
+
+  if (source.page == null) return null;
+  if (locale === DEFAULT_LOCALE) return source.page;
+
+  const sibling = siblingIn(source.page, locale);
+
+  if (sibling === null) return 'untranslated';
+
+  const translated = await fetchGraphQL(
+    HobtPromoDocument,
+    { uri: sibling.uri ?? '' },
+    cacheOptions()
+  );
+
+  return translated.page ?? null;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -44,11 +77,13 @@ export async function generateMetadata({
   const { locale } = await params;
 
   try {
-    const options = cacheOptions();
-    const data = await fetchGraphQL(HobtPromoDocument, { uri: HOBT_URI }, options);
-    const page = data.page;
+    if (!isLocale(locale)) return notFoundMetadata();
 
-    if (page === null) return notFoundMetadata();
+    const page = await resolveHobtPage(locale);
+
+    // Untranslated: the page itself redirects to the default locale. Metadata for
+    // a URL that never renders is not worth a second fetch.
+    if (page === null || page === 'untranslated') return notFoundMetadata();
 
     return yoastToMetadata({
       seo: page.seo,
@@ -71,27 +106,29 @@ export default async function HobtPage({
   // Next 16: params is a Promise.
   const { locale } = await params;
 
-  const data = await fetchGraphQL(
-    HobtPromoDocument,
-    { uri: HOBT_URI },
-    // The DATA cache: how long the GraphQL response may be reused. Matching the
-    // segment value keeps the two honest — a long fetch cache under a short page
-    // cache re-renders from stale data and looks like the page cache failing.
-    cacheOptions()
-  );
+  if (!isLocale(locale)) notFound();
 
-  const promo = data.page?.hobtPromo;
+  const resolved = await resolveHobtPage(locale);
 
-  // Two different failures, one response. No page at that URI, or a page whose
-  // field group was never saved — neither can render, and a 404 is honest.
+  if (resolved === null) notFound();
+
+  // No translated landing page: the default locale, flagged. The same policy as
+  // every node route, reached through a different door. `?from=` is concatenated,
+  // never URLSearchParams (Key Concept 8).
+  if (resolved === 'untranslated') redirect(`/${DEFAULT_LOCALE}/hobt?from=${locale}`);
+
+  const page = resolved;
+  const promo = page.hobtPromo;
+
+  // A page whose field group was never saved cannot render, and a 404 is honest.
   // Lesson 10.4's not-found.tsx renders it.
-  if (data.page == null || promo == null) notFound();
+  if (promo == null) notFound();
 
   const jsonLd = jsonLdScriptProps([
-    faqJsonLd(faqEntriesFromBlocks(data.page?.editorBlocks)),
+    faqJsonLd(faqEntriesFromBlocks(page.editorBlocks)),
     breadcrumbJsonLd([
       { name: 'Home', path: `/${locale}` },
-      { name: data.page?.title ?? 'HOBT', path: `/${locale}/hobt` },
+      { name: page.title ?? 'HOBT', path: `/${locale}/hobt` },
     ]),
   ]);
 
@@ -116,7 +153,7 @@ export default async function HobtPage({
         />
       </HobtHero>
 
-      <BlockRenderer blocks={data.page.editorBlocks} locale={locale} />
+      <BlockRenderer blocks={page.editorBlocks} locale={locale} />
 
       <HobtModules heading="What you will learn" modules={promo.modules} />
 

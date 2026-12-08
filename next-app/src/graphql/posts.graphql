@@ -1,8 +1,8 @@
-query PostsList($first: Int!, $after: String) {
+query PostsList($first: Int!, $language: LanguageCodeFilterEnum!, $after: String) {
   posts(
     first: $first
     after: $after
-    where: { status: PUBLISH, orderby: { field: DATE, order: DESC } }
+    where: { status: PUBLISH, language: $language, orderby: { field: DATE, order: DESC } }
   ) {
     pageInfo {
       hasNextPage
@@ -21,6 +21,7 @@ query PostBySlug($slug: ID!, $asPreview: Boolean) {
     ...PostCardFields
     ...SeoFields
     ...EditorBlocks
+    ...PostTranslationFields
     content
     dateGmt
     modifiedGmt
@@ -32,8 +33,8 @@ query PostBySlug($slug: ID!, $asPreview: Boolean) {
   }
 }
 
-query PostsSlug($first: Int!) {
-  posts(first: $first, where: { status: PUBLISH }) {
+query PostsSlug($first: Int!, $language: LanguageCodeFilterEnum!) {
+  posts(first: $first, where: { status: PUBLISH, language: $language }) {
     nodes {
       slug
       modifiedGmt

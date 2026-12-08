@@ -1,8 +1,11 @@
+import { notFound } from 'next/navigation';
+
 import { Suspense } from 'react';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { HomepageFeedsDocument } from '@/gql/graphql';
 import { listTag, siteTag } from '@/lib/graphql/tags';
 import { IncidentCard } from '@/components/incidents/IncidentCard';
+import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
 
 export const revalidate = 300;
 export const dynamicParams = true;
@@ -13,11 +16,14 @@ function FeedSkeleton() {
   return <div aria-hidden="true">░░░░░░░░ ░░░░░ ░░░░░░░░░</div>;
 }
 
-async function HomepageFeeds() {
+async function HomepageFeeds({ locale }: { locale: string }) {
+  if (!isLocale(locale)) notFound();
+
   const { catastrophic, recent } = await fetchGraphQL(
     HomepageFeedsDocument,
     {
       featuredCount: 3,
+      language: localeToLanguageCode(locale),
       recentCount: 6,
     },
     { revalidate: 300, tags: [listTag('incident'), siteTag()] }
@@ -62,7 +68,7 @@ export default async function HomePage({
       <p>Live from WordPress. Locale: {locale}.</p>
 
       <Suspense fallback={<FeedSkeleton />}>
-        <HomepageFeeds />
+        <HomepageFeeds locale={locale} />
       </Suspense>
     </>
   );

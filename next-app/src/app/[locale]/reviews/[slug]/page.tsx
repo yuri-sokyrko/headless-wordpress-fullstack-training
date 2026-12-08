@@ -9,6 +9,13 @@ import { reviewTag, listTag } from '@/lib/graphql/tags';
 import { readPreviewToken } from '@/lib/auth/cookies';
 import { reviewJsonLd, breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
+import {
+  decodeSegment,
+  isLocale,
+  LOCALES,
+  localeToLanguageCode,
+  requireLocalisedNode,
+} from '@/lib/i18n/locale';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 
@@ -16,11 +23,26 @@ export const revalidate = 3600;
 export const dynamicParams = true;
 
 export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string }>> {
-  const data = await fetchGraphQL(ReviewSlugsDocument, { first: 20 });
+  const params: Array<{ locale: string; slug: string }> = [];
 
-  return (data.techReviews?.nodes ?? []).flatMap((review) =>
-    review.slug === null ? [] : [{ locale: 'en', slug: review.slug }]
-  );
+  for (const locale of LOCALES) {
+    const slugs: string[] = [];
+
+    const data = await fetchGraphQL(ReviewSlugsDocument, {
+      first: 20,
+      language: localeToLanguageCode(locale),
+    });
+
+    for (const node of data.techReviews?.nodes ?? []) {
+      if (typeof node?.slug === 'string') {
+        slugs.push(node.slug);
+      }
+    }
+
+    params.push(...slugs.map((slug) => ({ locale, slug })));
+  }
+
+  return params;
 }
 
 const cacheOptions = (slug: string) => ({
@@ -52,9 +74,12 @@ export async function generateMetadata({
 }: {
   readonly params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { locale, slug } = await params;
+  const { locale, slug: rawSlug } = await params;
+  const slug = decodeSegment(rawSlug);
 
   try {
+    if (!isLocale(locale)) notFound();
+
     const options = cacheOptions(slug);
     const data = await fetchGraphQL(ReviewBySlugDocument, { slug }, options);
     const techReview = data.techReview;
@@ -78,7 +103,11 @@ export default async function ReviewsPage({
 }: {
   readonly params: Promise<{ locale: string; slug: string }>;
 }) {
-  const { slug, locale } = await params;
+  const { slug: rawSlug, locale } = await params;
+  const slug = decodeSegment(rawSlug);
+
+  if (!isLocale(locale)) notFound();
+
   const { isEnabled } = await draftMode();
   const previewJwt = isEnabled ? await readPreviewToken() : null;
 
@@ -91,9 +120,10 @@ export default async function ReviewsPage({
           { kind: 'user', jwt: previewJwt }
         );
 
-  const { techReview } = data;
-
-  if (!techReview) notFound();
+  const techReview = requireLocalisedNode(data.techReview, {
+    locale,
+    href: (target, node) => `/${target}/reviews/${node.slug ?? ''}`,
+  });
 
   const f = techReview.techReviewFields;
 

@@ -14,6 +14,13 @@ import { incidentTag, listTag } from '@/lib/graphql/tags';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 import { readPreviewToken } from '@/lib/auth/cookies';
 import { breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
+import {
+  LOCALES,
+  decodeSegment,
+  isLocale,
+  localeToLanguageCode,
+  requireLocalisedNode,
+} from '@/lib/i18n/locale';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 
@@ -36,45 +43,54 @@ const PAGE_SIZE = 50;
 const PRERENDER_LIMIT: number | null = 100;
 
 export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string }>> {
-  const slugs: string[] = [];
-  let after: string | null = null;
+  const params: Array<{ locale: string; slug: string }> = [];
+  let queries = 0;
 
-  for (;;) {
-    const data: IncidentSlugsQuery = await fetchGraphQL(
-      IncidentSlugsDocument,
-      { first: PAGE_SIZE, after },
-      { revalidate: 3600, tags: [listTag('incident')] }
-    );
+  for (const locale of LOCALES) {
+    const slugs: string[] = [];
+    let after: string | null = null;
 
-    for (const node of data.incidents?.nodes ?? []) {
-      if (typeof node?.slug === 'string') {
-        slugs.push(node.slug);
+    for (;;) {
+      const data: IncidentSlugsQuery = await fetchGraphQL(
+        IncidentSlugsDocument,
+        { first: PAGE_SIZE, language: localeToLanguageCode(locale), after },
+        { revalidate: 3600, tags: [listTag('incident')] }
+      );
+
+      queries += 1;
+
+      for (const node of data.incidents?.nodes ?? []) {
+        if (typeof node?.slug === 'string') {
+          slugs.push(node.slug);
+        }
       }
+
+      const info = data.incidents?.pageInfo;
+
+      if (
+        info?.hasNextPage !== true ||
+        typeof info.endCursor !== 'string' ||
+        (PRERENDER_LIMIT !== null && slugs.length >= PRERENDER_LIMIT)
+      ) {
+        break;
+      }
+
+      after = info.endCursor;
     }
 
-    const info = data.incidents?.pageInfo;
+    const bounded = PRERENDER_LIMIT === null ? slugs : slugs.slice(0, PRERENDER_LIMIT);
 
-    if (
-      info?.hasNextPage !== true ||
-      typeof info.endCursor !== 'string' ||
-      (PRERENDER_LIMIT !== null && slugs.length >= PRERENDER_LIMIT)
-    ) {
-      break;
-    }
-
-    after = info.endCursor;
+    params.push(...bounded.map((slug) => ({ locale, slug })));
   }
-
-  const bounded = PRERENDER_LIMIT === null ? slugs : slugs.slice(0, PRERENDER_LIMIT);
 
   // The build-time receipt, and the number Verification reads. `queries` is the
   // interesting one: it is what grows linearly with the archive.
   console.log(
-    `[btt] prerender incidents: ${bounded.length} pages, ` +
-      `${Math.ceil(slugs.length / PAGE_SIZE) || 1} GraphQL queries, bound ${PRERENDER_LIMIT ?? 'NONE'}`
+    `[btt] prerender incidents: ${params.length} pages across ${LOCALES.length} locales, ` +
+      `${queries} GraphQL queries, bound ${PRERENDER_LIMIT ?? 'NONE'} per locale`
   );
 
-  return bounded.map((slug) => ({ locale: 'en', slug }));
+  return params;
 }
 
 // THE cache options, written ONCE. generateMetadata and the component both pass this,
@@ -121,9 +137,12 @@ export async function generateMetadata({
   // Next 16: params is a Promise here too, including inside generateMetadata.
   readonly params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { locale, slug } = await params;
+  const { locale, slug: rawSlug } = await params;
+  const slug = decodeSegment(rawSlug);
 
   try {
+    if (!isLocale(locale)) return notFoundMetadata();
+
     // The SAME options the component passes, bound to a local name so Verification
     // check 13 can replace exactly one line and measure what divergence costs.
     const options = cacheOptions(slug);
@@ -154,7 +173,10 @@ export default async function IncidentPage({
 }: {
   readonly params: Promise<{ locale: string; slug: string }>;
 }) {
-  const { slug, locale } = await params;
+  const { slug: rawSlug, locale } = await params;
+  const slug = decodeSegment(rawSlug);
+
+  if (!isLocale(locale)) notFound();
 
   const { isEnabled } = await draftMode();
   const previewJwt = isEnabled ? await readPreviewToken() : null;
@@ -180,10 +202,10 @@ export default async function IncidentPage({
           { kind: 'user', jwt: previewJwt }
         );
 
-  const { incident } = data;
-
-  // Throws. Nothing below runs, and TypeScript narrows `incident` for the rest of the file.
-  if (!incident) notFound();
+  const incident = requireLocalisedNode(data.incident, {
+    locale,
+    href: (target, node) => `/${target}/incidents/${node.slug ?? ''}`,
+  });
 
   const details = incident.incidentDetails;
   const severity = incident.severities?.nodes[0];

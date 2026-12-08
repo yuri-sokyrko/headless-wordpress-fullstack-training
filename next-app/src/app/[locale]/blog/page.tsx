@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 
 import Link from 'next/link';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { PostsListDocument } from '@/gql/graphql';
 import { listTag } from '@/lib/graphql/tags';
 import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
+import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -29,9 +31,12 @@ export default async function BlogPage({
   readonly params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+
+  if (!isLocale(locale)) notFound();
+
   const { posts } = await fetchGraphQL(
     PostsListDocument,
-    { first: 10 },
+    { first: 10, language: localeToLanguageCode(locale) },
     { revalidate: 3600, tags: [listTag('post')] }
   );
 

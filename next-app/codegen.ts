@@ -31,6 +31,14 @@ const config: CodegenConfig = {
     // `verbatimModuleSyntax` has been on since Lesson 07.3: a type-only import must
     // say so, or it survives into the emitted JavaScript.
     useTypeImports: true,
+
+    // Enums as string-literal unions, not TypeScript `enum` declarations.
+    // Lesson 20.2. Three reasons, in order of weight: a union is assignable from
+    // a literal (`'DE'`), so the locale mapper needs no runtime import; a TS enum
+    // is a *value*, so importing one drags generated code into whatever bundle
+    // imports it; and a union is erased at compile time, which matters for a file
+    // a Client Component may touch.
+    enumsAsTypes: true,
   },
 };
 

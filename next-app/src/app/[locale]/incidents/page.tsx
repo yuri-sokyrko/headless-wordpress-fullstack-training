@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 
 import { IncidentBrowser } from '@/components/incidents/IncidentBrowser';
 import { IncidentFilterProvider } from '@/components/incidents/IncidentFilterProvider';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag } from '@/lib/graphql/tags';
 import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
+import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
 import { IncidentsListDocument } from '@/gql/graphql';
 import type { IncidentsListQuery } from '@/gql/graphql';
 
@@ -56,6 +58,13 @@ export default async function IncidentsPage({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
+
+  // A route param is a string. Proxy would have redirected an unknown
+  // locale, and Lesson 15.5's thesis applies here too: a route does not rely on
+  // proxy for correctness, because deleting proxy must not change what
+  // is reachable.
+  if (!isLocale(locale)) notFound();
+
   const { q } = await searchParams;
 
   // One facet, in the URL, deep-linkable and shareable. `?q=friday` and
@@ -69,7 +78,7 @@ export default async function IncidentsPage({
   try {
     data = await fetchGraphQL(
       IncidentsListDocument,
-      { first: 12, search },
+      { first: 12, language: localeToLanguageCode(locale), search },
       { revalidate: 300, tags: [listTag('incident')] }
     );
   } catch (error) {

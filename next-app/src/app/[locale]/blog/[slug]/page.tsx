@@ -9,6 +9,13 @@ import { postTag, listTag } from '@/lib/graphql/tags';
 import { readPreviewToken } from '@/lib/auth/cookies';
 import { articleJsonLd, breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
 import { notFoundMetadata, yoastToMetadata, stripTags } from '@/lib/seo/yoastToMetadata';
+import {
+  decodeSegment,
+  isLocale,
+  LOCALES,
+  localeToLanguageCode,
+  requireLocalisedNode,
+} from '@/lib/i18n/locale';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 
@@ -17,11 +24,26 @@ export const dynamicParams = true;
 
 // Runs at build time. Both params, because [locale] is dynamic too.
 export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string }>> {
-  const data = await fetchGraphQL(PostsSlugDocument, { first: 50 });
+  const params: Array<{ locale: string; slug: string }> = [];
 
-  return (data.posts?.nodes ?? []).flatMap((post) =>
-    post.slug === null ? [] : [{ locale: 'en', slug: post.slug }]
-  );
+  for (const locale of LOCALES) {
+    const slugs: string[] = [];
+
+    const data = await fetchGraphQL(PostsSlugDocument, {
+      first: 50,
+      language: localeToLanguageCode(locale),
+    });
+
+    for (const node of data.posts?.nodes ?? []) {
+      if (typeof node?.slug === 'string') {
+        slugs.push(node.slug);
+      }
+    }
+
+    params.push(...slugs.map((slug) => ({ locale, slug })));
+  }
+
+  return params;
 }
 
 const cacheOptions = (slug: string) => ({
@@ -34,9 +56,12 @@ export async function generateMetadata({
 }: {
   readonly params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { locale, slug } = await params;
+  const { locale, slug: rawSlug } = await params;
+  const slug = decodeSegment(rawSlug);
 
   try {
+    if (!isLocale(locale)) notFound();
+
     const options = cacheOptions(slug);
     const data = await fetchGraphQL(PostBySlugDocument, { slug }, options);
     const post = data.post;
@@ -60,7 +85,11 @@ export default async function PostPage({
 }: {
   readonly params: Promise<{ locale: string; slug: string }>;
 }) {
-  const { locale, slug } = await params;
+  const { locale, slug: rawSlug } = await params;
+  const slug = decodeSegment(rawSlug);
+
+  if (!isLocale(locale)) notFound();
+
   const { isEnabled } = await draftMode();
   const previewJwt = isEnabled ? await readPreviewToken() : null;
 
@@ -73,9 +102,10 @@ export default async function PostPage({
           { kind: 'user', jwt: previewJwt }
         );
 
-  const { post } = data;
-
-  if (post == null) notFound();
+  const post = requireLocalisedNode(data.post, {
+    locale,
+    href: (target, node) => `/${target}/blog/${node.slug ?? ''}`,
+  });
 
   const jsonLd = jsonLdScriptProps([
     articleJsonLd({

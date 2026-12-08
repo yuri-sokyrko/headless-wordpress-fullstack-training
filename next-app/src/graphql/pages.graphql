@@ -8,18 +8,24 @@ query PageByUri($uri: ID!) {
     uri
     ...EditorBlocks
     ...SeoFields
+    ...PageTranslationFields
   }
 }
 
 # generateStaticParams. `first: 50` is a SCOPE, not a limit on what renders: a page
 # outside this set still renders on demand, because `dynamicParams` defaults to
 # true. Lesson 18.1 decides how large the pre-rendered set should be, with numbers.
-query PageUris($first: Int!) {
-  pages(first: $first, where: { status: PUBLISH }) {
+query PageUris($first: Int!, $language: LanguageCodeFilterEnum!) {
+  pages(first: $first, where: { status: PUBLISH, language: $language }) {
     nodes {
       id
       uri
       modifiedGmt
+      # Siblings' uris, so a translation of a Next-owned page (hobt-de) can be
+      # recognised as reserved and kept out of the sitemap and the pre-render set.
+      translations {
+        uri
+      }
     }
   }
 }

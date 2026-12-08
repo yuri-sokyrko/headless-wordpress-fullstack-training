@@ -608,3 +608,32 @@ number, change `TIMEOUT_MS`.
 - **Redirects live in WordPress** (`siteSettings.siteChrome.bttRedirects`) and are compiled into
   `next.config.ts` at build time. An editor's new redirect goes live at the next build. The fetch
   has a 5 s timeout and fails soft: no redirects, successful build.
+
+## Localisation (Module 20)
+
+Locales: `en` (default), `uk`, `de`. The URL segment is the single source of truth; see
+`src/lib/i18n/locale.ts`.
+
+**Route segments are not localised.** `/de/incidents/incident-01-de`, never
+`/de/vorfaelle/…`. Free Polylang does not translate a custom post type's rewrite slug, so a
+localised Next segment would disagree with every `uri` WordPress returns. Reversal condition:
+Polylang Pro. Lesson 20.3 argues it in full.
+
+**Every connection query takes a required `$language: LanguageCodeFilterEnum!`.** Single-node lookups
+by slug or URI take no language argument — they select `language { code }` and
+`requireLocalisedNode()` asserts on it. Three documents deliberately take no language:
+`SiteChrome`, `PrimaryMenu` and `ScapegoatLeaderboard`, because options, menus and (in this
+project) taxonomy terms have no language.
+
+**Untranslated content: 307 to the default locale with `?from=<locale>`.**
+
+| Case                                                                | Response                     |
+| ------------------------------------------------------------------- | ---------------------------- |
+| no such slug in any language                                        | 404                          |
+| the node exists in another locale, and a sibling exists in this one | 307 to the sibling's URL     |
+| the node exists in another locale, with no sibling here             | 307 to `/en/…?from=<locale>` |
+| a list is empty in this locale                                      | 200, empty state             |
+
+No `hreflang` alternate is ever advertised for a locale in which a document does not exist.
+
+wp-graphql-polylang version installed: **v3.9.2**.

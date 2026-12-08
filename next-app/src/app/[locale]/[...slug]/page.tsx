@@ -11,6 +11,16 @@ import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag, pageTag } from '@/lib/graphql/tags';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 import { breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
+import {
+  decodeSegment,
+  isLocale,
+  isReservedGroup,
+  LOCALES,
+  localeToLanguageCode,
+  localePathFromUri,
+  stripLocalePrefix,
+  requireLocalisedNode,
+} from '@/lib/i18n/locale';
 
 // Lesson 10.3's policy table. Pages change by editorial action, so 3600 until
 // Module 18's webhook makes it immediate.
@@ -25,19 +35,37 @@ export const revalidate = 3600;
 const RESERVED = new Set(['hobt', 'blog', 'incidents', 'reviews', 'scapegoats']); // not-a-cache-tag:  route segments
 
 export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string[] }>> {
-  const data = await fetchGraphQL(
-    PageUrisDocument,
-    { first: 50 },
-    { revalidate: 3600, tags: [listTag('page')] }
-  );
+  const params: Array<{ locale: string; uri: string }> = [];
+
+  for (const locale of LOCALES) {
+    const uris: string[] = [];
+
+    const data = await fetchGraphQL(
+      PageUrisDocument,
+      { first: 50, language: localeToLanguageCode(locale) },
+      { revalidate: 3600, tags: [listTag('page')] }
+    );
+
+    for (const node of data.pages?.nodes ?? []) {
+      if (typeof node?.uri === 'string' && !isReservedGroup(node, RESERVED)) {
+        uris.push(node.uri);
+      }
+    }
+
+    params.push(...uris.map((uri) => ({ locale, uri })));
+  }
 
   return (
-    (data.pages?.nodes ?? [])
-      .map((node) => (node?.uri ?? '').split('/').filter((segment) => segment !== ''))
+    params
+      .map(({ locale, uri }) => ({
+        locale,
+        slug: stripLocalePrefix(uri)
+          .split('/')
+          .filter((segment) => segment !== ''),
+      }))
       // length 0 is the front page, whose uri is "/". [locale]/page.tsx owns that,
       // and a catch-all cannot match zero segments anyway — [[...slug]] would.
-      .filter((segments) => segments.length > 0 && !RESERVED.has(segments[0] ?? ''))
-      .map((segments) => ({ locale: 'en', slug: segments }))
+      .filter(({ slug }) => slug.length > 0 && !RESERVED.has(slug[0] ?? ''))
   );
 }
 
@@ -51,12 +79,15 @@ export async function generateMetadata({
 }: {
   readonly params: Promise<{ locale: string; slug: readonly string[] }>;
 }): Promise<Metadata> {
-  const { locale, slug } = await params;
+  const { locale, slug: rawSlug } = await params;
+  const slug = rawSlug.map(decodeSegment);
 
   const uri = `/${slug.join('/')}/`;
   const name = slug[slug.length - 1] ?? 'index';
 
   try {
+    if (!isLocale(locale)) notFound();
+
     const options = cacheOptions(name);
     const data = await fetchGraphQL(PageByUriDocument, { uri }, options);
     const page = data.page;
@@ -81,7 +112,10 @@ export default async function WordPressPage({
   readonly params: Promise<{ locale: string; slug: readonly string[] }>;
 }) {
   // Next 16: params is a Promise, and every access is awaited.
-  const { locale, slug } = await params;
+  const { locale, slug: rawSlug } = await params;
+  const slug = rawSlug.map(decodeSegment);
+
+  if (!isLocale(locale)) notFound();
 
   // Leading AND trailing slash, which is what WordPress stores in `uri`.
   const uri = `/${slug.join('/')}/`;
@@ -93,22 +127,32 @@ export default async function WordPressPage({
 
   const data = await fetchGraphQL(PageByUriDocument, { uri }, cacheOptions(name));
 
-  // A URI with no page behind it. 404 rather than an empty shell, so Module 19
-  // never puts it in a sitemap. Lesson 10.4's not-found.tsx renders it.
-  if (data.page == null) notFound();
+  const page = requireLocalisedNode(data.page, {
+    locale,
+    href: localePathFromUri,
+  });
+
+  // A page reachable through a DEDICATED route is not reachable through the
+  // catch-all — in ANY language. `hobt` is reserved, but its German translation's
+  // slug is `hobt-de`, which is not, so /de/hobt-de would render the same content
+  // as /de/hobt with a different heading and no SCF group: two URLs, one document,
+  // and Lesson 19.4's sitemap would list both.
+  //
+  // Ask the translation group rather than extending RESERVED with fixture slugs.
+  if (isReservedGroup(page, RESERVED)) notFound();
 
   const jsonLd = jsonLdScriptProps([
     breadcrumbJsonLd([
       { name: 'Home', path: `/${locale}` },
-      { name: data.page.title ?? 'Page', path: `/${locale}/${name}` },
+      { name: page.title ?? 'Page', path: `/${locale}/${name}` },
     ]),
   ]);
 
   return (
     <>
       {jsonLd !== null && <script {...jsonLd} />}
-      <h1 className="text-3xl font-semibold tracking-tight">{data.page.title}</h1>
-      <BlockRenderer blocks={data.page.editorBlocks} locale={locale} />
+      <h1 className="text-3xl font-semibold tracking-tight">{page.title}</h1>
+      <BlockRenderer blocks={page.editorBlocks} locale={locale} />
     </>
   );
 }

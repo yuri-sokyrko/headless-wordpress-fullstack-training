@@ -4,10 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 // `import 'server-only'`, because proxy is not a react-server context.
 // Lesson 15.4 §6 and Lesson 15.5 §3.
 import { AT_COOKIE, secondsUntilExpiry } from '@/lib/auth/jwt';
-
-// One locale today (Lesson 09.1 §6). Module 20 adds 'uk' and 'de' here.
-const LOCALES: readonly string[] = ['en'];
-const DEFAULT_LOCALE = process.env.NEXT_PUBLIC_DEFAULT_LOCALE ?? 'en';
+import { DEFAULT_LOCALE, LOCALES } from '@/lib/i18n/locale';
 
 /** Prefixes BELOW the locale segment that require a session. A UX gate only. */
 const GUARDED: readonly string[] = ['/account', '/incidents/submit'];
@@ -26,7 +23,7 @@ export function proxy(request: NextRequest): NextResponse {
   const firstSegment = pathname.split('/')[1] ?? '';
 
   // ── 1. LOCALE NORMALISATION — unchanged from Lesson 09.5 ──────────
-  if (!LOCALES.includes(firstSegment)) {
+  if (!LOCALES.some((locale) => locale === firstSegment)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${DEFAULT_LOCALE}${pathname === '/' ? '' : pathname}`;
 

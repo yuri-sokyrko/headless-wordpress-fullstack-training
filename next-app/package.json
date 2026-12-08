@@ -24,7 +24,7 @@
     "start": "next start",
     "codegen": "graphql-codegen --config codegen.ts",
     "codegen:check": "graphql-codegen --config codegen.ts && git diff --exit-code -- src/gql/",
-    "schema:pull": "cd ../wordpress-headless && docker compose run --rm wpcli wp graphql generate-static-schema --output=/var/www/html/wp-content/plugins/blame-the-tech-core/schema.graphql && mv wp-content/plugins/blame-the-tech-core/schema.graphql schema.graphql",
+    "schema:pull": "cd ../wordpress-headless && docker compose run --rm wpcli wp --exec='define(\"GRAPHQL_POLYLANG_TESTS\", true);' graphql generate-static-schema --output=/var/www/html/wp-content/plugins/blame-the-tech-core/schema.graphql && mv wp-content/plugins/blame-the-tech-core/schema.graphql schema.graphql",
     "test": "vitest",
     "test:run": "vitest run",
     "test:watch": "vitest --watch",

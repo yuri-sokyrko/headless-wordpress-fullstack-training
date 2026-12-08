@@ -1,0 +1,78 @@
+# The switcher (Lesson 20.3) and the hreflang cluster (Lesson 20.4) both need the
+# same thing: "which locales is this document available in, and at which slug".
+#
+# `translations` returns SIBLINGS ONLY — the node itself is never in the list, so
+# this fragment selects the node's OWN language and identifiers alongside them and
+# the consumer combines the two. Selecting only `translations` is how a page ends
+# up missing from its own hreflang cluster (Key Concept 4).
+#
+# wp-graphql-polylang 0.7.1 registers `language` and `translations` on each CONCRETE
+# post type, NOT on ContentNode, and types `translations` as [Incident]. So this is
+# one fragment per translatable type — Verify §1 measures it on your install.
+fragment TranslationFields on Incident {
+  language {
+    code
+    slug
+  }
+  uri
+  slug
+  translations {
+    language {
+      code
+      slug
+    }
+    uri
+    slug
+  }
+}
+
+fragment PostTranslationFields on Post {
+  language {
+    code
+    slug
+  }
+  uri
+  slug
+  translations {
+    language {
+      code
+      slug
+    }
+    uri
+    slug
+  }
+}
+
+fragment TechReviewTranslationFields on TechReview {
+  language {
+    code
+    slug
+  }
+  uri
+  slug
+  translations {
+    language {
+      code
+      slug
+    }
+    uri
+    slug
+  }
+}
+
+fragment PageTranslationFields on Page {
+  language {
+    code
+    slug
+  }
+  uri
+  slug
+  translations {
+    language {
+      code
+      slug
+    }
+    uri
+    slug
+  }
+}

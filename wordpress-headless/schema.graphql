@@ -8408,6 +8408,9 @@ type Incident implements Node & ContentNode & UniformResourceIdentifiable & Data
   "Whether the node is a Term"
   isTermNode: Boolean!
 
+  "Polylang language"
+  language: Language
+
   "The user that most recently edited the node"
   lastEditedBy: ContentNodeToEditLastConnectionEdge
 
@@ -8545,6 +8548,12 @@ type Incident implements Node & ContentNode & UniformResourceIdentifiable & Data
     "Format of the field output"
     format: PostObjectFieldFormatEnum
   ): String
+
+  "Get specific translation version of this object"
+  translation(language: LanguageCodeEnum!): Incident
+
+  "List all translated versions of this post"
+  translations: [Incident]
 
   "The unique resource identifier path"
   uri: String
@@ -9905,6 +9914,39 @@ type BlameScoreBreakdown {
 
   "Weight for that severity: 1.0, 0.6, 0.3 or 0.1."
   severityWeight: Float
+}
+
+"Language (Polylang)"
+type Language {
+  "Language code (Polylang)"
+  code: LanguageCodeEnum
+
+  "Language term front page URL"
+  homeUrl: String
+
+  "Language ID (Polylang)"
+  id: ID!
+
+  "Language locale (Polylang)"
+  locale: String
+
+  "Human readable language name (Polylang)"
+  name: String
+
+  "Language term slug. Prefer the &quot;code&quot; field if possible (Polylang)"
+  slug: String
+}
+
+"Enum of all available language codes"
+enum LanguageCodeEnum {
+  ""
+  DE
+
+  ""
+  EN
+
+  ""
+  UK
 }
 
 "Connection between the Incident type and the Incident type"
@@ -12545,6 +12587,9 @@ type Post implements Node & ContentNode & UniformResourceIdentifiable & Database
   "Whether the node is a Term"
   isTermNode: Boolean!
 
+  "Polylang language"
+  language: Language
+
   "The user that most recently edited the node"
   lastEditedBy: ContentNodeToEditLastConnectionEdge
 
@@ -12694,6 +12739,12 @@ type Post implements Node & ContentNode & UniformResourceIdentifiable & Database
 
   "URLs queued to be pinged."
   toPing: [String]
+
+  "Get specific translation version of this object"
+  translation(language: LanguageCodeEnum!): Post
+
+  "List all translated versions of this post"
+  translations: [Post]
 
   "The unique resource identifier path"
   uri: String
@@ -13055,6 +13106,9 @@ type Category implements Node & TermNode & UniformResourceIdentifiable & Databas
   "Whether the node is a Term"
   isTermNode: Boolean!
 
+  "List available translations for this post"
+  language: Language
+
   "The link to the term"
   link: String
 
@@ -13105,6 +13159,12 @@ type Category implements Node & TermNode & UniformResourceIdentifiable & Databas
 
   "The taxonomy ID that the object is associated with"
   termTaxonomyId: Int
+
+  "Get specific translation version of this object"
+  translation(language: LanguageCodeEnum!): Category
+
+  "List all translated versions of this term"
+  translations: [Category]
 
   "The unique resource identifier path"
   uri: String
@@ -14585,6 +14645,9 @@ type Tag implements Node & TermNode & UniformResourceIdentifiable & DatabaseIden
   "Whether the node is a Term"
   isTermNode: Boolean!
 
+  "List available translations for this post"
+  language: Language
+
   "The link to the term"
   link: String
 
@@ -14629,6 +14692,12 @@ type Tag implements Node & TermNode & UniformResourceIdentifiable & DatabaseIden
 
   "The taxonomy ID that the object is associated with"
   termTaxonomyId: Int
+
+  "Get specific translation version of this object"
+  translation(language: LanguageCodeEnum!): Tag
+
+  "List all translated versions of this term"
+  translations: [Tag]
 
   "The unique resource identifier path"
   uri: String
@@ -15497,6 +15566,9 @@ type TechReview implements Node & ContentNode & UniformResourceIdentifiable & Da
   "Whether the node is a Term"
   isTermNode: Boolean!
 
+  "Polylang language"
+  language: Language
+
   "The user that most recently edited the node"
   lastEditedBy: ContentNodeToEditLastConnectionEdge
 
@@ -15601,6 +15673,12 @@ type TechReview implements Node & ContentNode & UniformResourceIdentifiable & Da
     "Format of the field output"
     format: PostObjectFieldFormatEnum
   ): String
+
+  "Get specific translation version of this object"
+  translation(language: LanguageCodeEnum!): TechReview
+
+  "List all translated versions of this post"
+  translations: [TechReview]
 
   "The unique resource identifier path"
   uri: String
@@ -16676,6 +16754,9 @@ type Page implements Node & ContentNode & UniformResourceIdentifiable & Database
   "Whether the node is a Term"
   isTermNode: Boolean!
 
+  "Polylang language"
+  language: Language
+
   "The user that most recently edited the node"
   lastEditedBy: ContentNodeToEditLastConnectionEdge
 
@@ -16753,6 +16834,12 @@ type Page implements Node & ContentNode & UniformResourceIdentifiable & Database
     "Format of the field output"
     format: PostObjectFieldFormatEnum
   ): String
+
+  "Get specific translation version of this object"
+  translation(language: LanguageCodeEnum!): Page
+
+  "List all translated versions of this post"
+  translations: [Page]
 
   "The unique resource identifier path"
   uri: String
@@ -22667,6 +22754,183 @@ type YoastHowToBlockAttributes {
 }
 
 "A block used for editing the site"
+type PolylangLanguageSwitcher implements EditorBlock & PostEditorBlock & PageEditorBlock & IncidentEditorBlock & TechReviewEditorBlock {
+  "The API version of the Gutenberg Block"
+  apiVersion: Int
+
+  "Attributes of the PolylangLanguageSwitcher Block Type"
+  attributes: PolylangLanguageSwitcherAttributes
+
+  "The name of the category the Block belongs to"
+  blockEditorCategoryName: String
+
+  "The id of the Block"
+  clientId: String
+
+  "CSS Classnames to apply to the block"
+  cssClassNames: [String]
+
+  "The inner blocks of the Block"
+  innerBlocks: [EditorBlock]
+
+  "Whether the block is Dynamic (server rendered)"
+  isDynamic: Boolean!
+
+  "The name of the block"
+  name: String
+
+  "The parent id of the Block"
+  parentClientId: String
+
+  "The rendered HTML for the block"
+  renderedHtml: String
+
+  "The (GraphQL) type of the block"
+  type: String
+}
+
+"Attributes of the PolylangLanguageSwitcher Block Type"
+type PolylangLanguageSwitcherAttributes {
+  "The &quot;align&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  align: String
+
+  "The &quot;backgroundColor&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  backgroundColor: String
+
+  "The &quot;className&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  className: String!
+
+  "The &quot;flag_aspect_ratio&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  flagAspectRatio: String!
+
+  "The &quot;flag_border_radius&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  flagBorderRadius: Float!
+
+  "The &quot;flag_label_spacing&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  flagLabelSpacing: String!
+
+  "The &quot;flag_width&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  flagWidth: String!
+
+  "The &quot;fontSize&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  fontSize: String
+
+  "The &quot;force_home&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  forceHome: Boolean!
+
+  "The &quot;hide_current&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  hideCurrent: Boolean!
+
+  "The &quot;hide_if_no_translation&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  hideIfNoTranslation: Boolean!
+
+  "The &quot;layout&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  layout: String!
+
+  "The &quot;lock&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  lock: BlockAttributesObject
+
+  "The &quot;metadata&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  metadata: BlockAttributesObject
+
+  "The &quot;show_flags&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  showFlags: Boolean!
+
+  "The &quot;show_labels&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  showLabels: String!
+
+  "The &quot;style&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  style: BlockAttributesObject
+
+  "The &quot;textAlign&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  textAlign: String
+
+  "The &quot;textColor&quot; field on the &quot;PolylangLanguageSwitcherAttributes&quot; block or block attributes"
+  textColor: String
+}
+
+"A block used for editing the site"
+type PolylangNavigationLanguageSwitcher implements EditorBlock & PostEditorBlock & PageEditorBlock & IncidentEditorBlock & TechReviewEditorBlock {
+  "The API version of the Gutenberg Block"
+  apiVersion: Int
+
+  "Attributes of the PolylangNavigationLanguageSwitcher Block Type"
+  attributes: PolylangNavigationLanguageSwitcherAttributes
+
+  "The name of the category the Block belongs to"
+  blockEditorCategoryName: String
+
+  "The id of the Block"
+  clientId: String
+
+  "CSS Classnames to apply to the block"
+  cssClassNames: [String]
+
+  "The inner blocks of the Block"
+  innerBlocks: [EditorBlock]
+
+  "Whether the block is Dynamic (server rendered)"
+  isDynamic: Boolean!
+
+  "The name of the block"
+  name: String
+
+  "The parent id of the Block"
+  parentClientId: String
+
+  "The rendered HTML for the block"
+  renderedHtml: String
+
+  "The (GraphQL) type of the block"
+  type: String
+}
+
+"Attributes of the PolylangNavigationLanguageSwitcher Block Type"
+type PolylangNavigationLanguageSwitcherAttributes {
+  "The &quot;className&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  className: String!
+
+  "The &quot;flag_aspect_ratio&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  flagAspectRatio: String!
+
+  "The &quot;flag_border_radius&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  flagBorderRadius: Float!
+
+  "The &quot;flag_label_spacing&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  flagLabelSpacing: String!
+
+  "The &quot;flag_width&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  flagWidth: String!
+
+  "The &quot;force_home&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  forceHome: Boolean!
+
+  "The &quot;hide_current&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  hideCurrent: Boolean!
+
+  "The &quot;hide_if_no_translation&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  hideIfNoTranslation: Boolean!
+
+  "The &quot;layout&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  layout: String!
+
+  "The &quot;lock&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  lock: BlockAttributesObject
+
+  "The &quot;metadata&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  metadata: BlockAttributesObject
+
+  "The &quot;show_flags&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  showFlags: Boolean!
+
+  "The &quot;show_labels&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  showLabels: String!
+
+  "The &quot;style&quot; field on the &quot;PolylangNavigationLanguageSwitcherAttributes&quot; block or block attributes"
+  style: BlockAttributesObject
+}
+
+"A block used for editing the site"
 type YoastSeoBreadcrumbs implements EditorBlock & PostEditorBlock & PageEditorBlock & IncidentEditorBlock & TechReviewEditorBlock {
   "The API version of the Gutenberg Block"
   apiVersion: Int
@@ -23313,6 +23577,9 @@ type RootQuery implements WithAcfOptionsPageSiteSettings {
     before: String
   ): RootQueryToContentTypeConnection
 
+  "Get language list"
+  defaultLanguage: Language
+
   "Fields of the &#039;DiscussionSettings&#039; settings group"
   discussionSettings: DiscussionSettings
 
@@ -23363,6 +23630,9 @@ type RootQuery implements WithAcfOptionsPageSiteSettings {
     "Arguments for filtering the connection"
     where: RootQueryToIncidentConnectionWhereArgs
   ): RootQueryToIncidentConnection
+
+  "List available languages"
+  languages: [Language]
 
   "An object of the mediaItem Type. "
   mediaItem(
@@ -23907,6 +24177,9 @@ type RootQuery implements WithAcfOptionsPageSiteSettings {
     before: String
   ): RootQueryToThemeConnection
 
+  "Translate string using pll_translate_string() (Polylang)"
+  translateString(string: String!, language: LanguageCodeEnum!): String
+
   "Returns a user"
   user(
     "The globally unique identifier of the user."
@@ -24098,6 +24371,12 @@ input RootQueryToCategoryConnectionWhereArgs {
   "Array of term ids to include. Default empty array."
   include: [ID]
 
+  "Filter by Categorys by language code (Polylang)"
+  language: LanguageCodeFilterEnum
+
+  "Filter Categorys by one or more languages (Polylang)"
+  languages: [LanguageCodeEnum!]
+
   "Array of names to return term(s) for. Default empty."
   name: [String]
 
@@ -24133,6 +24412,24 @@ input RootQueryToCategoryConnectionWhereArgs {
 
   "Whether to prime meta caches for matched terms. Default true."
   updateTermMetaCache: Boolean
+}
+
+"Filter item by specific language, default language or list all languages"
+enum LanguageCodeFilterEnum {
+  ""
+  ALL
+
+  ""
+  DE
+
+  ""
+  DEFAULT
+
+  ""
+  EN
+
+  ""
+  UK
 }
 
 "Connection between the RootQuery type and the category type"
@@ -24364,6 +24661,12 @@ input RootQueryToContentNodeConnectionWhereArgs {
 
   "True to limit the results to sticky posts; false to exclude sticky posts. Note: this filters the result set, it does not float sticky posts to the top of the results."
   isSticky: Boolean
+
+  "Filter content nodes by language code (Polylang)"
+  language: LanguageCodeFilterEnum
+
+  "Filter content nodes by one or more languages (Polylang)"
+  languages: [LanguageCodeEnum!]
 
   "Get objects with a specific mimeType property"
   mimeType: MimeTypeEnum
@@ -24604,6 +24907,12 @@ input RootQueryToIncidentConnectionWhereArgs {
 
   "True to limit the results to sticky posts; false to exclude sticky posts. Note: this filters the result set, it does not float sticky posts to the top of the results."
   isSticky: Boolean
+
+  "Filter by Incidents by language code (Polylang)"
+  language: LanguageCodeFilterEnum
+
+  "Filter Incidents by one or more languages (Polylang)"
+  languages: [LanguageCodeEnum!]
 
   "Get objects with a specific mimeType property"
   mimeType: MimeTypeEnum
@@ -24886,6 +25195,12 @@ type Menu implements Node & DatabaseIdentifier {
 enum MenuLocationEnum {
   "Put the menu in the primary location"
   PRIMARY
+
+  "Put the menu in the primary___de location"
+  PRIMARY___DE
+
+  "Put the menu in the primary___uk location"
+  PRIMARY___UK
 }
 
 "Arguments for filtering the MenuToMenuItemConnection connection"
@@ -25169,6 +25484,9 @@ input RootQueryToMenuItemConnectionWhereArgs {
   "The database ID of the object"
   id: Int
 
+  ""
+  language: LanguageCodeFilterEnum
+
   "The menu location for the menu being queried"
   location: MenuLocationEnum
 
@@ -25339,6 +25657,12 @@ input RootQueryToPageConnectionWhereArgs {
 
   "True to limit the results to sticky posts; false to exclude sticky posts. Note: this filters the result set, it does not float sticky posts to the top of the results."
   isSticky: Boolean
+
+  "Filter by Pages by language code (Polylang)"
+  language: LanguageCodeFilterEnum
+
+  "Filter Pages by one or more languages (Polylang)"
+  languages: [LanguageCodeEnum!]
 
   "Get objects with a specific mimeType property"
   mimeType: MimeTypeEnum
@@ -25759,6 +26083,12 @@ input RootQueryToPostConnectionWhereArgs {
 
   "True to limit the results to sticky posts; false to exclude sticky posts. Note: this filters the result set, it does not float sticky posts to the top of the results."
   isSticky: Boolean
+
+  "Filter by Posts by language code (Polylang)"
+  language: LanguageCodeFilterEnum
+
+  "Filter Posts by one or more languages (Polylang)"
+  languages: [LanguageCodeEnum!]
 
   "Get objects with a specific mimeType property"
   mimeType: MimeTypeEnum
@@ -26864,6 +27194,12 @@ input RootQueryToTagConnectionWhereArgs {
   "Array of term ids to include. Default empty array."
   include: [ID]
 
+  "Filter by Tags by language code (Polylang)"
+  language: LanguageCodeFilterEnum
+
+  "Filter Tags by one or more languages (Polylang)"
+  languages: [LanguageCodeEnum!]
+
   "Array of names to return term(s) for. Default empty."
   name: [String]
 
@@ -27019,6 +27355,12 @@ input RootQueryToTechReviewConnectionWhereArgs {
 
   "True to limit the results to sticky posts; false to exclude sticky posts. Note: this filters the result set, it does not float sticky posts to the top of the results."
   isSticky: Boolean
+
+  "Filter by TechReviews by language code (Polylang)"
+  language: LanguageCodeFilterEnum
+
+  "Filter TechReviews by one or more languages (Polylang)"
+  languages: [LanguageCodeEnum!]
 
   "Get objects with a specific mimeType property"
   mimeType: MimeTypeEnum
@@ -28039,6 +28381,7 @@ input CreateCategoryInput {
 
   "The description of the category object"
   description: String
+  language: LanguageCodeEnum
 
   "The name of the category object to mutate"
   name: String!
@@ -28132,6 +28475,7 @@ input CreateIncidentInput {
 
   "Honoured only for callers holding `edit_others_incidents`. Silently discarded for everyone else — a field in an input type is not permission to set it."
   isVerified: Boolean
+  language: LanguageCodeEnum
 
   "When it happened. Anything strtotime() understands, and not in the future."
   occurredAt: String!
@@ -28255,6 +28599,7 @@ input CreatePageInput {
 
   "The date of the object. Preferable to enter as year/month/day (e.g. 01/31/2017) as it will rearrange date as fit if it is not specified. Incomplete dates may have unintended results for example, \"2017\" as the input will use current date with timestamp 20:17 "
   date: String
+  language: LanguageCodeEnum
 
   "A field used for ordering posts. This is typically used with nav menu items or for special ordering of hierarchical content types."
   menuOrder: Int
@@ -28309,6 +28654,7 @@ input CreatePostInput {
 
   "The excerpt of the object"
   excerpt: String
+  language: LanguageCodeEnum
 
   "A field used for ordering posts. This is typically used with nav menu items or for special ordering of hierarchical content types."
   menuOrder: Int
@@ -28543,6 +28889,7 @@ input CreateTagInput {
 
   "The description of the post_tag object"
   description: String
+  language: LanguageCodeEnum
 
   "The name of the post_tag object to mutate"
   name: String!
@@ -28573,6 +28920,7 @@ input CreateTechReviewInput {
 
   "The date of the object. Preferable to enter as year/month/day (e.g. 01/31/2017) as it will rearrange date as fit if it is not specified. Incomplete dates may have unintended results for example, \"2017\" as the input will use current date with timestamp 20:17 "
   date: String
+  language: LanguageCodeEnum
 
   "A field used for ordering posts. This is typically used with nav menu items or for special ordering of hierarchical content types."
   menuOrder: Int
@@ -29272,6 +29620,7 @@ input UpdateCategoryInput {
 
   "The ID of the category object to update"
   id: ID!
+  language: LanguageCodeEnum
 
   "The name of the category object to mutate"
   name: String
@@ -29428,6 +29777,7 @@ input UpdatePageInput {
 
   "Override the edit lock when another user is editing the post"
   ignoreEditLock: Boolean
+  language: LanguageCodeEnum
 
   "A field used for ordering posts. This is typically used with nav menu items or for special ordering of hierarchical content types."
   menuOrder: Int
@@ -29488,6 +29838,7 @@ input UpdatePostInput {
 
   "Override the edit lock when another user is editing the post"
   ignoreEditLock: Boolean
+  language: LanguageCodeEnum
 
   "A field used for ordering posts. This is typically used with nav menu items or for special ordering of hierarchical content types."
   menuOrder: Int
@@ -29722,6 +30073,7 @@ input UpdateTagInput {
 
   "The ID of the tag object to update"
   id: ID!
+  language: LanguageCodeEnum
 
   "The name of the post_tag object to mutate"
   name: String
@@ -29758,6 +30110,7 @@ input UpdateTechReviewInput {
 
   "Override the edit lock when another user is editing the post"
   ignoreEditLock: Boolean
+  language: LanguageCodeEnum
 
   "A field used for ordering posts. This is typically used with nav menu items or for special ordering of hierarchical content types."
   menuOrder: Int

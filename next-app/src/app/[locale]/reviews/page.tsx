@@ -5,6 +5,8 @@ import { ReviewsListDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag } from '@/lib/graphql/tags';
 import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
+import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
+import { notFound } from 'next/navigation';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -29,9 +31,12 @@ export default async function ReviewsPage({
   readonly params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+
+  if (!isLocale(locale)) notFound();
+
   const { techReviews } = await fetchGraphQL(
     ReviewsListDocument,
-    { first: 8 },
+    { first: 8, language: localeToLanguageCode(locale) },
     { revalidate: 3600, tags: [listTag('review')] }
   );
 

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { IncidentTickerDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag } from '@/lib/graphql/tags';
+import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
 import type { SeverityLevel } from '@/types/content';
 import { SEVERITY_LABEL, SEVERITY_ORDER } from '@/types/content';
 
@@ -18,6 +19,8 @@ const DEFAULT_COUNT = 5;
 const DEFAULT_SEVERITIES: readonly SeverityLevel[] = ['s1-catastrophic', 's2-major'];
 
 export async function IncidentTicker({ block, locale }: BlockComponentProps<'BttIncidentTicker'>) {
+  if (!isLocale(locale)) return null;
+
   const attributes = block.attributes;
 
   // Clamp, do not trust. `count` is a Float on the wire and an editor with the
@@ -41,7 +44,7 @@ export async function IncidentTicker({ block, locale }: BlockComponentProps<'Btt
 
   const data = await fetchGraphQL(
     IncidentTickerDocument,
-    { first, severities: [...severities] },
+    { first, severities: [...severities], language: localeToLanguageCode(locale) },
     // The same policy as /[locale]/incidents in Lesson 10.3's table, for the same
     // reason: publishing an incident changes this list.
     { revalidate: 300, tags: [listTag('incident')] }

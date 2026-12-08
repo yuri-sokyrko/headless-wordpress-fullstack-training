@@ -1,7 +1,7 @@
 # /[locale]/reviews and /[locale]/reviews/[slug]. `pros` and `cons` are SCF repeaters,
 # so they arrive as object lists with an `item` field — not string arrays. Appendix 03.
-query ReviewsList($first: Int!, $after: String) {
-  techReviews(first: $first, after: $after, where: { status: PUBLISH }) {
+query ReviewsList($first: Int!, $language: LanguageCodeFilterEnum!, $after: String) {
+  techReviews(first: $first, after: $after, where: { status: PUBLISH, language: $language }) {
     pageInfo {
       hasNextPage
       endCursor
@@ -17,6 +17,7 @@ query ReviewBySlug($slug: ID!, $asPreview: Boolean) {
     ...TechReviewCardFields
     ...SeoFields
     ...EditorBlocks
+    ...TechReviewTranslationFields
     techReviewFields {
       ratingDx
       ratingDocs
@@ -33,8 +34,8 @@ query ReviewBySlug($slug: ID!, $asPreview: Boolean) {
   }
 }
 
-query ReviewSlugs($first: Int!) {
-  techReviews(first: $first, where: { status: PUBLISH }) {
+query ReviewSlugs($first: Int!, $language: LanguageCodeFilterEnum!) {
+  techReviews(first: $first, where: { status: PUBLISH, language: $language }) {
     nodes {
       slug
       modifiedGmt
