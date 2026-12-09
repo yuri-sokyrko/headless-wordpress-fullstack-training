@@ -56,7 +56,7 @@ net behind you.
 That inversion is where the analogy breaks, and it breaks in the direction of a silent bug.
 An ambient default that is wrong shows up immediately — the whole page is in the wrong language
 and you notice in one second. An explicit filter you forgot shows up as *one section* of a
-German page in English: the nav is translated (next-intl handled it), the incident body is
+German page in English: the nav is translated (next-i18next handled it), the incident body is
 translated (that query was localised), and the "Related incidents" rail is in English because
 that document was written before you added the variable. Nobody notices for a month. The
 defence is mechanical, not vigilant: make `$language` non-nullable in every localised document
@@ -132,8 +132,8 @@ can be *absent*, and absence degrades gracefully:
    AMBIENT DEFAULT IS WRONG              AN EXPLICIT FILTER IS MISSING
    ─────────────────────────────         ──────────────────────────────────
    /de/incidents                         /de/incidents
-     nav        German                     nav        German   (next-intl)
-     headings   German                     headings   German   (next-intl)
+     nav        German                     nav        German   (next-i18next)
+     headings   German                     headings   German   (next-i18next)
      body       German                     body       German   (query localised)
      everything German — but it is         "Related incidents"  ENGLISH
      the wrong German page                   ↑ that document predates $language
@@ -654,7 +654,7 @@ import type { LanguageCodeEnum } from '@/gql/graphql';
 /**
  * The three course locales, in switcher order. Lesson 20.3's `routing.ts` takes
  * over as the single source of this list and this file imports it from there —
- * for one lesson, it lives here, because next-intl is not installed yet.
+ * for one lesson, it lives here, because next-i18next is not installed yet.
  */
 export const LOCALES = ['en', 'uk', 'de'] as const;
 
@@ -782,7 +782,7 @@ import { DEFAULT_LOCALE, LOCALES } from '@/lib/i18n/locale';
 //   const LOCALES: readonly string[] = ['en'];
 //   const DEFAULT_LOCALE = process.env.NEXT_PUBLIC_DEFAULT_LOCALE ?? 'en';
 // Until this edit, /de/incidents 307s to /en/de/incidents and nothing German is
-// reachable. Lesson 20.3 replaces this import with next-intl's `routing` object,
+// reachable. Lesson 20.3 replaces this import with `routing.ts`'s `routing`,
 // which is the last time these lines change.
 ```
 

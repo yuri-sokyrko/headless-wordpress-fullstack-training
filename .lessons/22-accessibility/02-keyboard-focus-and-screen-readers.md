@@ -390,7 +390,7 @@ catalogues. Two changes here, both one word.
 
 ```tsx
 // next-app/src/components/layout/SkipLink.tsx
-import { getTranslations } from 'next-intl/server';
+import { getT } from '@/lib/i18n/server';
 
 /**
  * The first focusable element in the document. Must be the first child of
@@ -401,7 +401,7 @@ import { getTranslations } from 'next-intl/server';
  * match one (Lesson 11.4 §4).
  */
 export async function SkipLink() {
-  const t = await getTranslations('common');
+  const { t } = await getT('common');
 
   return (
     <a
@@ -447,7 +447,7 @@ New file. It implements the three-condition policy from Key Concept 5 and nothin
 // next-app/src/components/layout/RouteFocus.tsx
 'use client';
 
-// `next/navigation`, NOT `@/lib/i18n/navigation`. next-intl's usePathname strips
+// `next/navigation`, NOT `@/lib/i18n/navigation`. Its usePathname strips
 // the locale prefix, so `/en/incidents` and `/de/incidents` both read as
 // `/incidents` — and a locale switch IS a navigation that should move focus.
 // Lesson 20.3 warns against mixing the two imports; this is the one component
@@ -594,7 +594,7 @@ Three changes, and one deliberate refusal. Read Lesson 18.1 and 18.4 before this
 'use client';
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
-import { useTranslations } from 'next-intl';
+import { useT } from 'next-i18next/client';
 
 import { VisuallyHidden } from '@/components/ui/visually-hidden';
 import { SEVERITY_LABEL, type SeverityLevel } from '@/types/content';
@@ -633,7 +633,7 @@ export function IncidentFilters({
   onScapegoatChange,
   onClear,
 }: IncidentFiltersProps) {
-  const t = useTranslations('incidents');
+  const { t } = useT('incidents');
   // Lesson 08.3 hard-coded `id="filter-severity"`. Nothing renders two of these
   // on one page today, which makes it latent rather than broken — and latent is
   // exactly where /hobt's duplicate ids were before 16.3 rendered LeadForm
@@ -932,7 +932,7 @@ grep -nE 'left-|right-' src/components/layout/SkipLink.tsx
 grep -c 'RouteFocus' 'src/app/[locale]/layout.tsx'
 # Expected: 2 — the import and the element
 grep -c "from 'next/navigation'" src/components/layout/RouteFocus.tsx
-# Expected: 1 — next-intl's usePathname strips the locale prefix, so a locale
+# Expected: 1 — the i18n navigation's usePathname strips the locale prefix, so a locale
 #           switch would not register as a navigation
 grep -cE 'aria-live|role="status"|role="alert"' src/components/layout/RouteFocus.tsx
 # Expected: 0 — Next's route announcer already reads the new title (§7)
@@ -1051,7 +1051,7 @@ removed from the keyboard, and every animation is now guarded.
 1. `RouteFocus` imports `usePathname` from `next/navigation` while `NavLink` imports it from
    `@/lib/i18n/navigation`, and Lesson 20.3 warns that mixing the two breaks active-link
    highlighting with no error. Explain what each import returns for the URL `/de/incidents`, say
-   which behaviour of `RouteFocus` would be lost by using next-intl's version, and describe the
+   which behaviour of `RouteFocus` would be lost by using the locale-stripping version, and describe the
    symptom `NavLink` would show if it used `next/navigation`'s.
 2. The live region on `/incidents` is `sr-only` and starts empty, while the visible result count
    is ordinary text with no `aria-live` at all — the reverse of what Lesson 20.3 shipped. Give the

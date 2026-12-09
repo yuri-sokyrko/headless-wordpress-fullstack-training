@@ -258,7 +258,7 @@ first-party debugging and nowhere near enough for real traffic. Named rather tha
 
 ```
 1. mint a request id                 ← Lesson 24.3 adds this, FIRST
-2. next-intl locale handling         ← Lesson 20.3; MAY return a redirect
+2. locale handling                  ← Lesson 20.3; MAY return a redirect
 3. the auth gate                     ← Lesson 15.5; MAY replace that with a redirect
 4. attach response headers           ← THIS LESSON, last
 ```
@@ -429,9 +429,6 @@ the existing `headers()` array. Not a second function, and do not retype the fil
 - [ ] `npm run build` succeeds. A malformed `source` is a build-time error.
 - [ ] `grep -c 'async headers' next.config.ts` is **`1`**. Two means you added a function
       instead of an entry, and the second one silently wins for every path it matches.
-- [ ] `grep -c 'withNextIntl' next.config.ts` is **`2`**. A `1` means you replaced the wrapper
-      and removed i18n from the build **with no error**: pages render and every `t()` throws on
-      the first request.
 - [ ] `grep -c 's-maxage' next.config.ts` is still `1` — 18.4's `/_next/image` entry and nothing
       else. If it grew, you cached HTML at the edge and 18.3's webhook cannot purge it.
 - [ ] `grep -c 'Content-Security-Policy' next.config.ts` is `0`. One owner (§4).
@@ -442,8 +439,8 @@ Two edits to one file. The builder first, at module scope so nothing is recomput
 
 ```ts
 // next-app/src/proxy.ts — ADD above the existing proxy() function.
-// The imports (createMiddleware, NextResponse, NextRequest, AT_COOKIE,
-// secondsUntilExpiry, routing) are already there from Lessons 15.5 and 20.3.
+// The imports (createProxy, NextResponse, NextRequest, AT_COOKIE,
+// secondsUntilExpiry, baseI18nConfig) are already there from Lessons 15.5 and 20.3.
 
 /**
  * report-only until the reports are clean. Flip to 'enforce' in a pull request
@@ -513,7 +510,7 @@ the existing function:
 
   // ── 4. SECURITY HEADERS — LAST, on whatever response is being returned ──
   // Including a redirect. Setting these before concern 2 would attach them to a
-  // response next-intl then discards. §6 has the full ordering argument.
+  // response the locale handling then discards. §6 has the full ordering argument.
   const header = CSP_MODE === 'enforce'
     ? 'Content-Security-Policy'
     : 'Content-Security-Policy-Report-Only';
@@ -538,9 +535,9 @@ the existing function:
 }
 ```
 
-> **`response` is next-intl's object, not `NextResponse.next()`.** Lesson 20.3 returns
-> next-intl's response on every non-redirect path because it carries the `NEXT_LOCALE` cookie and
-> next-intl's internal request headers. `grep -c 'NextResponse.next()' src/proxy.ts` must
+> **`response` is the next-i18next proxy's object, not `NextResponse.next()`.** Lesson 20.3 returns
+> the response from `createProxy(baseI18nConfig)` on every non-redirect path because it carries the
+> `NEXT_LOCALE` cookie and the modified request headers. `grep -c 'NextResponse.next()' src/proxy.ts` must
 > stay `0`. Building a fresh response here to hang a header on would produce a locale that
 > resolves inconsistently, with no error.
 
@@ -921,10 +918,10 @@ grep -c "'localhost:3000'" next.config.ts
 git diff HEAD~1 -- src/proxy.ts | grep -cE '^[-+].*matcher'
 # Expected: 0. Lesson 15.5 §4 forbids editing it and Lesson 20.3 obeyed.
 
-# 14. NEGATIVE — the i18n wrapper survived
-grep -c 'withNextIntl' next.config.ts
-# Expected: 2. A 1 means the export lost next-intl: pages render and every
-#           t() throws on the first request, with no build error.
+# 14. NEGATIVE — the i18n setup survived. Nothing in this lesson touches it.
+git diff HEAD~1 --stat -- src/lib/i18n src/messages | wc -l
+# Expected: 0. The locale config lives in src/lib/i18n/ and the proxy, not in
+#           next.config.ts, so the check is that this lesson left them alone.
 
 # 15. NEGATIVE — the root layout was not touched. A nonce read there forfeits
 #     every static route (Lesson 18.1) and Module 21's budgets with it.
@@ -960,7 +957,7 @@ protection, and the only way to tell is to make it fail on purpose.
 2. Suppose a future lesson adds an HTML route at `/en/report.html`. Trace which of the six headers
    that route receives and which it does not, name the file each verdict comes from, and say what
    you would change — given that `config.matcher` may not be edited.
-3. The request id is minted **before** next-intl runs, and the security headers are attached
+3. The request id is minted **before** locale handling runs, and the security headers are attached
    **after** the auth gate. Swap those two positions in your head and describe the concrete
    observable bug each swap produces, using a request to `/account` with no session as the example.
 4. `/api/health` deliberately has no rate limit, while `/api/auth/refresh` just gained one. Both

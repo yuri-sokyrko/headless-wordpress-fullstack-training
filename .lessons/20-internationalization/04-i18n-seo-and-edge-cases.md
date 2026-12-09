@@ -875,8 +875,8 @@ Mount it in the root layout, inside a Suspense boundary, above `{children}`:
 ```
 
 The strings go in the catalogues under `common`, one per locale plus the dismiss label:
-`"notAvailable": "Not available in {language} — showing English"`, interpolated in the layout
-with `getTranslations` so the notice receives finished strings.
+`"notAvailable": "Not available in {{language}} — showing English"`, interpolated in the layout
+with `getT` so the notice receives finished strings.
 
 **Verify §6:**
 
@@ -1186,7 +1186,7 @@ rm -f /tmp/btt-tags-ts.txt /tmp/btt-tags-php.txt
   section against your own output
 - [Google Search Central — `hreflang` implementation](https://developers.google.com/search/docs/specialty/international/localized-versions)
   — the three ways to declare a cluster (`<head>`, HTTP header, sitemap) and the rule that they
-  must not disagree, which is why Lesson 20.3 turned next-intl's header off
+  must not disagree, which is why Lesson 20.3 made sure no `Link` header is sent (the package sends none, so there is nothing to switch off)
 - [Next.js — `alternates` in the Metadata API](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#alternates)
   — the exact object shape, including that `languages` keys are rendered verbatim so
   `'x-default'` works

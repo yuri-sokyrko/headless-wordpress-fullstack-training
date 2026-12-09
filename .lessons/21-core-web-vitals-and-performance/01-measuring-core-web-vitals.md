@@ -642,7 +642,7 @@ export function WebVitals() {
 ### Step 4: Mount it, then prove the route table did not move
 
 One anchored line in the root layout, which already holds the `metadata` export from Lesson 09.1,
-`generateStaticParams` / `setRequestLocale` / `getMessages` from 20.3, the `draftMode()` read from
+`generateStaticParams` from 20.3 (there is no per-page locale call to keep), the `draftMode()` read from
 17.2, the JSON-LD script from 19.3 and the `Suspense`-wrapped notice from 20.4. None of them
 changes.
 

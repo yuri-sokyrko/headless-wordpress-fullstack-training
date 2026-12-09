@@ -221,8 +221,8 @@ Jest is the larger ecosystem, the better-documented one, and `next/jest` exists 
 make it work with a Next application. This course picks Vitest anyway, for one structural reason.
 
 This project is native ESM: `package.json` has `"type": "module"` from Lesson 07.1, and the
-`tsconfig.json` from Lesson 08.1 emits ES modules and resolves like a bundler. Two dependencies
-it is committed to acquiring publish **ESM only**: `next-intl` in Lesson 20.3, and MSW v2 in
+`tsconfig.json` from Lesson 08.1 emits ES modules and resolves like a bundler. One dependency
+it is committed to acquiring publishes **ESM only**: MSW v2, in
 Lesson 23.2. Jest's runner is CommonJS at heart; importing an ESM-only package means either the
 experimental VM modules flag or a Babel/SWC transform pipeline that you configure, maintain, and
 debug forever — and every one of those debugging sessions happens while you are trying to do
@@ -443,8 +443,8 @@ with no recorded reason gets relitigated by whoever arrives next.
 ### Vitest, not Jest
 
 This project is native ESM — `package.json` declares `"type": "module"` (07.1) and
-`tsconfig.json` resolves like a bundler (08.1). `next-intl` (20.3) and MSW v2 (23.2) publish
-ESM only. Jest would need a Babel or SWC transform pipeline to import them, configured and
+`tsconfig.json` resolves like a bundler (08.1). MSW v2 (23.2) publishes
+ESM only. Jest would need a Babel or SWC transform pipeline to import it, configured and
 maintained by us for ever. Vitest shares Vite's transform pipeline and imports ESM natively.
 
 Conceded: Jest is the larger ecosystem and `next/jest` exists. The cost we accept is writing
@@ -569,8 +569,8 @@ self needs.
 3. A colleague proposes a Playwright spec asserting that `listTag('incident')` produces
    `incidents`. Using the scope table's fourth column, say what is wrong with that and where the
    test belongs — then name the one thing the Playwright version would genuinely add.
-4. The Vitest decision rests on `"type": "module"` and two ESM-only dependencies. Suppose neither
-   `next-intl` nor MSW were in the plan. Argue the Jest side of that decision as strongly as you
+4. The Vitest decision rests on `"type": "module"` and an ESM-only dependency. Suppose
+   MSW were not in the plan. Argue the Jest side of that decision as strongly as you
    can, and say what would still tip it.
 5. A suite fails roughly one run in forty. Explain why that is worse than having no suite, in
    terms of what people do rather than in terms of correctness — then say what your written flake

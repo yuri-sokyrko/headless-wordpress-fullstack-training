@@ -1,4 +1,4 @@
-# Module 20 — Internationalization: Polylang + next-intl
+# Module 20 — Internationalization: Polylang + next-i18next
 
 ## Prerequisites
 
@@ -41,10 +41,10 @@ ls next-app/src/app/\[locale\]/
   a per-language site or a duplicated content tree for this project
 - **WPGraphQL Polylang** — the `language` and `translations` fields, `where: { language: DE }`
   filtering, and sibling lookup for the switcher
-- **next-intl** — routing, proxy, message catalogues, and the `useTranslations` vs
-  `getTranslations` split that follows the server/client boundary
+- **next-i18next** — routing, proxy, message catalogues, and the `useT` vs
+  `getT` split that follows the server/client boundary
 - **Localised formatting** — dates, numbers, currencies and plurals through the `Intl` APIs,
-  with the ICU message syntax next-intl uses
+  with the i18next message syntax next-i18next uses (`{{count}}` and `_one`/`_few`/`_many`/`_other` plural keys)
 - **A switcher that does not lose your place** — resolving the translated slug for the current
   document instead of sending everyone to the homepage
 - **i18n SEO** — `hreflang` alternate clusters, `x-default`, per-locale sitemaps, and the
@@ -57,7 +57,7 @@ ls next-app/src/app/\[locale\]/
 - Polylang configured for `en`, `uk` and `de`, with `en` as default, bootstrapped idempotently by
   `wp blame ensure-languages` so a fresh database is never a manual click-through
 - Seeder support that links translation groups **last**, with `pll_save_post_translations()`
-- `src/lib/i18n/{routing,request,navigation}.ts` and next-intl proxy composed with the
+- `src/lib/i18n/{routing,config,server,navigation}` and the next-i18next proxy composed with the
   existing auth gate in `proxy.ts` — one proxy, two responsibilities, in a defined order
 - `src/messages/{en,uk,de}.json` — every user-visible UI string, with a lint rule that catches
   the next hard-coded one
@@ -75,7 +75,7 @@ a valid `hreflang` cluster pointing at both — while the English page's cache s
 |---|---|---|---|
 | 1 | [Multilingual Content Modeling](01-multilingual-content-modeling.md) | Polylang, `pll_*` API | Three languages, `wp blame ensure-languages`, linked seed data |
 | 2 | [WPGraphQL Polylang](02-wpgraphql-polylang.md) | `wp-graphql-polylang` | Locale-filtered queries and a `translations` fragment |
-| 3 | [next-intl & Localised Routing](03-next-intl-and-localised-routing.md) | next-intl, ICU messages, `Intl` | Message catalogues, localised nav, the switcher |
+| 3 | [next-i18next & Localised Routing](03-next-i18next-and-localised-routing.md) | next-i18next, i18next plurals, `Intl` | Message catalogues, localised nav, the switcher |
 | 4 | [i18n SEO & Edge Cases](04-i18n-seo-and-edge-cases.md) | `hreflang`, `x-default`, RTL | Alternate clusters, per-locale sitemaps, locale cache tags |
 
 ## The Three Locales
@@ -94,11 +94,11 @@ a valid `hreflang` cluster pointing at both — while the English page's cache s
 ## How to Work
 
 1. **Work the lessons in order, WordPress first.** 20.1 and 20.2 make translated content exist
-   and be queryable; 20.3 and 20.4 consume it. Starting with next-intl gives you a beautifully
+   and be queryable; 20.3 and 20.4 consume it. Starting with next-i18next gives you a beautifully
    localised UI on top of monolingual content, which hides every interesting bug.
 2. **Re-seed once after Lesson 20.1.** Translation groups are relationships between posts, so
    they cannot be retrofitted onto content that was seeded before languages existed. Run
    `wp blame seed --fresh` and let the seeder link them.
 3. **Test in `de`, not `en`.** Every bug in this module hides in the default locale, because the
    default locale is the one where the fallback and the real value are the same string.
-4. **Commit after every lesson.** `git commit -m "feat(i18n): locale-aware routing with next-intl"`
+4. **Commit after every lesson.** `git commit -m "feat(i18n): locale-aware routing with next-i18next"`
