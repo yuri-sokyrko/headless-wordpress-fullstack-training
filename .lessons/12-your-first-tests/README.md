@@ -41,7 +41,7 @@ There is no `vitest.config.ts`, no `playwright.config.ts`, no `e2e/` and no `*.t
 ## What You'll Learn
 
 - **What a test is for on this stack** — the three things a staging site cannot tell you, and the two it tells you better than any test
-- **Vitest, not Jest** — native ESM, no Babel transform, and the fact that `next-intl` and MSW v2 are ESM-only, so Jest would need a transform pipeline you do not want to own
+- **Vitest, not Jest** — native ESM, no Babel transform, and the fact that MSW v2 is ESM-only, so Jest would need a transform pipeline you do not want to own
 - **Unit-testing pure logic** — cache-tag construction, the GraphQL error mapper, the severity ordering
 - **Playwright** — a real browser, a real Next server, and the smoke suite that proves the site boots
 - **Locators that survive a redesign** — `getByRole`, accessible names, and why `page.locator('.card-title')` is a test you will delete in Module 22

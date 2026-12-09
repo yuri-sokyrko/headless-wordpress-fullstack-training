@@ -197,8 +197,9 @@ tells the next reader that the absence of caching is deliberate. Write it down.
 > (`src/proxy.ts`), new exported function name (`export function proxy`). Every tutorial,
 > Stack Overflow answer and AI completion you meet will say `middleware.ts` — they are describing
 > the same feature under its old name, and `npx @next/codemod@canary middleware-to-proxy .`
-> renames both. Two things did *not* change: `next-intl` still exports `createMiddleware`
-> (Module 20), and `NextRequest`/`NextResponse` are untouched.
+> renames both. Two things did *not* change: `NextRequest`/`NextResponse` are untouched, and
+> the i18n package you add in Module 20 ships its proxy as a plain `createProxy()` function you
+> call from inside yours.
 
 `src/proxy.ts` exports one function that runs **before the router**, on every request that
 matches its `matcher`. With no matcher, that means every request: pages, RSC payload fetches for
@@ -478,7 +479,7 @@ design.
 import { NextResponse, type NextRequest } from 'next/server';
 
 // One locale today (Lesson 09.1 Key Concept 6). Module 20 adds 'uk' and 'de' here, plus
-// Accept-Language negotiation and the NEXT_LOCALE cookie.
+// the next-i18next proxy's locale handling and NEXT_LOCALE cookie.
 const LOCALES: readonly string[] = ['en'];
 
 // One of the four legitimately public variables (appendix 04 §3.2). Publishing it is

@@ -596,8 +596,8 @@ export function IncidentCard({ incident }: { readonly incident: IncidentCardFiel
         <Link
           // The locale is hard-coded because there is exactly one, and
           // NEXT_PUBLIC_DEFAULT_LOCALE is `en` (appendix 04 §3.2). Module 20
-          // replaces every literal like this with next-intl's navigation
-          // helpers; do not invent a mapper for it now.
+          // replaces every literal like this with the localised navigation
+          // helpers from `@/lib/i18n/navigation`; do not invent a mapper for it now.
           href={`/en/incidents/${incident.slug}`}
           className="underline-offset-4 group-hover:underline focus-visible:underline"
         >

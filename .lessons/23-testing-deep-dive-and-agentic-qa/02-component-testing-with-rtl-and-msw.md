@@ -372,10 +372,13 @@ Two obstacles you will meet in the first five minutes:
 Module 20 moved every UI string into `src/messages/{en,uk,de}.json`. That changes component
 testing in two ways, and neither is optional.
 
-**First, `useTranslations` needs a provider.** `IncidentFilters`, `IncidentSearch`,
+**First, `useT` needs a provider.** `IncidentFilters`, `IncidentSearch`,
 `IncidentList`, `IncidentBrowser` and `MobileNav` all call it (Lesson 20.3 Step 7). Rendering any
-of them bare throws a next-intl error about a missing configuration, so every RTL test in this
-lesson wraps its subject in `NextIntlClientProvider`.
+of them bare gives you the raw key — `severity` instead of `Severity` — plus a warning that no
+i18next instance was found, so every RTL test in this lesson wraps its subject in react-i18next's
+`I18nextProvider`, around a throwaway instance built from the test's own resources. The app's
+`I18nProvider` is not used here: it exists to ship server-loaded resources to the browser, and a
+test has none.
 
 **Second, you must decide who owns the string.** Two options, and the trade is not obvious:
 
@@ -395,8 +398,8 @@ makes the test able to fail when somebody "improves" a label.
 > **One component is different, and it is the useful exception.** `LocaleSwitcher` receives its
 > labels as **props**, resolved on the server by `Header`, precisely so the `locale` namespace
 > never has to cross to the client. So its test needs no provider at all — but it does need
-> `@/lib/i18n/navigation` mocked, because next-intl's `usePathname` reads a Next router that does
-> not exist in jsdom. Two islands, two different obstacles, and Step 7 does both.
+> `@/lib/i18n/navigation` mocked, because its `usePathname` and `useLocale` read a Next router
+> and route params that do not exist in jsdom. Two islands, two different obstacles, and Step 7 does both.
 
 
 ---
@@ -709,8 +712,9 @@ lives in the provider and the empty state lives in the list).
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NextIntlClientProvider } from 'next-intl';
+import { createInstance } from 'i18next';
 import type { ReactNode } from 'react';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 
@@ -726,20 +730,28 @@ afterEach(cleanup);
 // Only the namespaces the subjects read, with literal values. Key Concept 10
 // argues for declaring these rather than importing src/messages/en.json: a
 // duplicated literal is what lets this test fail when somebody "improves" a label.
-const messages = {
-  incidents: {
-    empty: 'No incidents match these filters. Somebody, somewhere, is relieved.',
-    resultCount:
-      '{count, plural, =0 {No incidents match these filters} one {# incident found} other {# incidents found}}',
-    search: 'Search incidents',
-    severity: 'Severity',
-    scapegoat: 'Scapegoat',
-    clear: 'Clear filters',
-  },
+// i18next syntax, not ICU: `{{count}}` and one key per plural category.
+const incidents = {
+  empty: 'No incidents match these filters. Somebody, somewhere, is relieved.',
+  resultCount_zero: 'No incidents match these filters',
+  resultCount_one: '{{count}} incident found',
+  resultCount_other: '{{count}} incidents found',
+  search: 'Search incidents',
+  severity: 'Severity',
+  scapegoat: 'Scapegoat',
+  clear: 'Clear filters',
 };
 
+// A fresh instance per render: no shared state between tests, and nothing is
+// fetched — `resources` is inline, so initialisation completes synchronously.
 function withIntl(children: ReactNode) {
-  return <NextIntlClientProvider locale="en" messages={messages}>{children}</NextIntlClientProvider>;
+  const i18n = createInstance();
+  void i18n.use(initReactI18next).init({
+    lng: 'en',
+    resources: { en: { incidents } },
+    interpolation: { escapeValue: false },
+  });
+  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
 }
 
 describe('IncidentFilters — controlled, so the spies are the assertions', () => {
@@ -904,21 +916,33 @@ describe('the incident island — provider, filters, search and list together', 
 
 ### Step 7: The header chrome — two islands, two different mocking problems
 
-`MobileNav` reads the catalogue; `LocaleSwitcher` reads next-intl's **navigation** helpers. They
+`MobileNav` reads the catalogue; `LocaleSwitcher` reads the **navigation** helpers. They
 need different treatment, and seeing both is the point of doing them together.
 
 ```tsx
 // next-app/src/components/layout/MobileNav.test.tsx
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { NextIntlClientProvider } from 'next-intl';
+import { createInstance } from 'i18next';
+import type { ReactNode } from 'react';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { MobileNav } from '@/components/layout/MobileNav';
 
 afterEach(cleanup);
 
-const messages = { nav: { primary: 'Primary', openMenu: 'Open main menu', closeMenu: 'Close menu' } };
+const nav = { primary: 'Primary', openMenu: 'Open main menu', closeMenu: 'Close menu' };
+
+function withIntl(children: ReactNode) {
+  const i18n = createInstance();
+  void i18n.use(initReactI18next).init({
+    lng: 'en',
+    resources: { en: { nav } },
+    interpolation: { escapeValue: false },
+  });
+  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
+}
 
 // The four fields MobileNav reads off each entry (Lesson 11.3). If `type-check`
 // names a fifth, add it — the assertions below do not depend on it.
@@ -934,11 +958,7 @@ const items = [
 
 describe('MobileNav', () => {
   it('gives the icon-only trigger an accessible name', () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <MobileNav items={items} />
-      </NextIntlClientProvider>
-    );
+    render(withIntl(<MobileNav items={items} />));
 
     // The Menu icon is aria-hidden, so the ONLY thing naming this button is the
     // sr-only span. Delete that span and this test is the thing that notices —
@@ -947,11 +967,7 @@ describe('MobileNav', () => {
   });
 
   it('NEGATIVE: renders no navigation landmark while it is closed', () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <MobileNav items={items} />
-      </NextIntlClientProvider>
-    );
+    render(withIntl(<MobileNav items={items} />));
 
     // Radix mounts SheetContent only when open, so the second <nav> landmark does
     // not exist yet. Two navigation landmarks in a closed mobile menu would be an
@@ -973,12 +989,13 @@ import { LocaleSwitcher } from '@/components/layout/LocaleSwitcher';
 
 afterEach(cleanup);
 
-// next-intl's navigation helpers wrap Next's router, and there is no router in
-// jsdom — `usePathname()` returns null and `<Link>` has no App Router context to
-// read. Replacing the module is honest: the thing under test is the accessible
+// The navigation helpers wrap Next's router and route params, and there is no router in
+// jsdom — `usePathname()` has nothing to read and `<Link>` has no App Router context.
+// Replacing the module is honest: the thing under test is the accessible
 // tree, and real navigation is Lesson 23.6's job in a real browser.
 vi.mock('@/lib/i18n/navigation', () => ({
   usePathname: () => '/incidents',
+  useLocale: () => 'en',
   Link: ({ children, href }: { readonly children: ReactNode; readonly href: string }) => (
     <a href={href}>{children}</a>
   ),
@@ -988,7 +1005,6 @@ vi.mock('@/lib/i18n/navigation', () => ({
 // error here instead of a silent `undefined` at render time. If this does not
 // compile, read your Lesson 20.3 file and use its names.
 const props = {
-  current: 'en',
   available: ['en', 'uk'],
   groupLabel: 'Language',
   labels: { en: 'English', uk: 'Українська', de: 'Deutsch' },

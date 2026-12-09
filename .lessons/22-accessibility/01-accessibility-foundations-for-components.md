@@ -572,7 +572,7 @@ links while you are in the file:
 
 ```tsx
 // next-app/src/components/layout/Footer.tsx
-import { getTranslations } from 'next-intl/server';
+import { getT } from '@/lib/i18n/server';
 
 import { VisuallyHidden } from '@/components/ui/visually-hidden';
 import { SiteChromeDocument } from '@/gql/graphql';
@@ -584,7 +584,7 @@ export async function Footer() {
   // Lesson 20.3 Step 7 swept this file for literals and made it async. The
   // `Social` landmark name was missed, because `react/jsx-no-literals` runs with
   // ignoreProps: true and an aria-label is a prop (Lesson 22.1 §9).
-  const t = await getTranslations('nav');
+  const { t } = await getT('nav');
 
   const settings = data.siteSettings;
   const social = settings?.socialLinks ?? [];
@@ -651,7 +651,7 @@ locates the footer by name yet, but keep the English values stable anyway:
 
 `uk.json` gets `"social": "Соцмережі"` and `"opensInNewTab": "(відкривається в новій вкладці)"`;
 `de.json` gets `"social": "Soziale Netzwerke"` and `"opensInNewTab": "(öffnet in einem neuen Tab)"`.
-Every catalogue needs both keys or one locale throws `MISSING_MESSAGE` at runtime on one page.
+Every catalogue needs both keys or one locale shows a raw key on one page (the server renders the key name itself).
 
 **Verify §6:**
 
@@ -755,7 +755,7 @@ One key each in the two form namespaces Lesson 20.3 created from the components 
 }
 ```
 
-No count in the string, deliberately: it would need an ICU plural, a `count` the caller cannot
+No count in the string, deliberately: it would need a plural key set (`_one`/`_few`/`_many`/`_other`), a `count` the caller cannot
 compute, and a function prop to thread it. The `<ul>` announces its own length — "list, 3 items"
 — for free, in every screen reader.
 
@@ -1001,7 +1001,7 @@ curl -s http://localhost:3000/en/register | grep -c 'data-slot="form-error-summa
 
 # 18. The three new message keys exist in all three catalogues.
 node -e "for (const l of ['en','uk','de']) { const m = require('./src/messages/'+l+'.json'); console.log(l, !!m.nav.social, !!m.nav.opensInNewTab, !!m.incidentForm.errorSummary, !!m.auth.errorSummary); }"
-# Expected: three lines of `true true true true`. A false is a MISSING_MESSAGE
+# Expected: three lines of `true true true true`. A false is a raw key on screen
 #           waiting to happen in one locale, on one page.
 curl -s http://localhost:3000/de | grep -c 'Soziale Netzwerke'
 # Expected: 1 or more

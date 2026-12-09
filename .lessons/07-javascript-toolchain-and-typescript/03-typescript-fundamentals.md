@@ -238,7 +238,7 @@ consumer is concerned. The differences:
 **Use `type` everywhere in this course.** It covers every case, including the unions and literal
 types that carry most of the value, and one keyword for one concept is worth more than a marginal
 difference in error formatting. Reach for `interface` in exactly two situations: you need
-declaration merging to augment a library's types (Module 20 does this for `next-intl`), or a
+declaration merging to augment a library's types (Module 20 does this for i18next's `CustomTypeOptions`), or a
 library's own documentation tells you to.
 
 The honest version: it barely matters. Pick one and stop discussing it.

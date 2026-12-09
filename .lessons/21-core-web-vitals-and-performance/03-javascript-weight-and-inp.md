@@ -20,7 +20,7 @@ result rather than assuming it.
 The single highest-leverage discipline is **server components by default**. `'use client'` is
 not a performance annotation, it is a boundary declaration: everything imported below that
 boundary ships to the browser. One `'use client'` on a component that imports a date library, or
-a barrel `index.ts` that re-exports forty icons, or the whole next-intl catalogue from Lesson
+a barrel `index.ts` that re-exports forty icons, or the whole translation catalogue from Lesson
 20.3, and you have shipped all of it. So you audit: list every `'use client'` file, name the
 interactive thing that justifies it, and for each one either push the boundary downward — make
 the interactive leaf a client component and leave its parent on the server — or delete the
@@ -318,18 +318,16 @@ Lesson 20.3 made a specific, checkable claim as its Key Concept 7:
 
 and then named this lesson: *"Lesson 21.3 measures the difference with the bundle analyzer."*
 
-So measure it. `messages` is destructured in the root layout and handed to
-`NextIntlClientProvider` as an explicit object literal, so what reaches the browser is exactly the
-keys named there — in the flight payload rather than in a JavaScript chunk, which is why you look
-in the document and not in the treemap.
+So measure it. The root layout calls `getResources(i18n, CLIENT_NAMESPACES, [locale])` and hands
+the result to `I18nProvider`, so what reaches the browser is exactly the namespaces named in that
+list, for the current language only — in the flight payload rather than in a JavaScript chunk,
+which is why you look in the document and not in the treemap.
 
-Task §4 finds **seven** namespaces, not six: the six 20.3 names plus `locale`. And 20.3's own
-Verification asserts `LocaleSwitcher` calls `useTranslations` zero times, because `Header`
-resolves those three strings on the server and passes them as props — so the `locale` namespace
-has no client consumer at all.
-
-That is the whole lesson in one artifact: **an earlier lesson's prose and its code disagreed, and
-the measurement is what noticed.** Task §4 greps for a consumer, finds none, removes it.
+Task §4 expects **six** namespaces: the six 20.3 names, with `locale` deliberately absent, because
+`Header` resolves the switcher's three strings on the server and passes them as props, so
+`LocaleSwitcher` calls `useT` zero times. A list like that is a claim written in one file about
+behaviour that lives in forty, and it drifts the first time somebody adds a `useT('locale')` or a
+namespace to the array "just in case". The measurement is what notices.
 
 ---
 
@@ -372,20 +370,13 @@ const withBundleAnalyzer = bundleAnalyzer({
 ```
 
 ```ts
-// next-app/next.config.ts — the export line. NEST it, do not replace it.
-export default withNextIntl(withBundleAnalyzer(nextConfig));
+// next-app/next.config.ts — the export line. The analyzer simply wraps the config.
+export default withBundleAnalyzer(nextConfig);
 ```
 
-> **This is the single most expensive one-line mistake available in this module.** Writing
-> `export default withBundleAnalyzer(nextConfig)` removes next-intl's plugin from the build,
-> because the build-time alias for `next-intl/config` is never registered. Measured on Next
-> 15.5: it **compiles clean** — `✓ Compiled successfully` — and then dies at `Generating static
-> pages (0/15)` with `Couldn't find next-intl config file`. Note what changed that: before
-> Lesson 18.1 made these routes static there would have been no build error at all, and every
-> `t()` call would simply have thrown on the first request. Lesson 20.3 wrote the
-> instruction into the course before this lesson existed, and the check is a count:
-> `grep -c 'withNextIntl' next.config.ts` must stay at **2** — the `createNextIntlPlugin` call and
-> the export.
+No i18n plugin sits in this file (Lesson 20.3 configures `next-i18next` in `src/lib/i18n/`), so
+there is no wrapper order to get right: the analyzer is the only wrapper, and it wraps
+`nextConfig` directly.
 
 ```bash
 # next-app
@@ -400,8 +391,7 @@ Same thing, both work. Neither works in Windows `cmd`, and the repo targets macO
 
 **Verify §1:**
 
-- [ ] `grep -c 'withNextIntl' next.config.ts` returns `2`, and `grep -c 'withBundleAnalyzer'`
-      returns `2`.
+- [ ] `grep -c 'withBundleAnalyzer' next.config.ts` returns `2` — the factory call and the export.
 - [ ] `npm run build` with no `ANALYZE` produces **no** `.next/analyze/`. A flag on by default is
       not a flag. `npm run analyze` produces all three reports.
 - [ ] `npm run type-check` is clean. If TypeScript rejects the default import, `tsconfig.json`
@@ -472,50 +462,41 @@ sleep 6
 # Which namespaces actually reach the browser
 curl -s http://localhost:3000/en/hobt | grep -o '\\"\(nav\|locale\|incidents\|incidentForm\|hobt\|auth\|common\|home\|blog\|reviews\|scapegoats\)\\"' \
   | sort -u
-# Expected: SEVEN names — the six Lesson 20.3's Key Concept 7 lists, plus
-#           `locale`. `home`, `blog`, `reviews` and `scapegoats` are absent,
-#           which is 20.3's discipline working.
-grep -c 'NextIntlClientProvider' 'src/app/[locale]/layout.tsx'
-# Expected: 1
+# Expected: SIX names — the six Lesson 20.3's Key Concept 7 lists. `locale`,
+#           `home`, `blog`, `reviews` and `scapegoats` are absent, which is
+#           20.3's discipline working.
+grep -c 'I18nProvider' 'src/app/[locale]/layout.tsx'
+# Expected: 2 — the import and the element
 ```
 
-Now find out whether the seventh has a consumer, before removing anything:
+Now check that the six have a client consumer each, and that `locale` has none:
 
 ```bash
 # next-app
-grep -rn "useTranslations('locale')\|useTranslations(\"locale\")" src/
+grep -rn "useT('locale')\|useT(\"locale\")" src/
 # Expected: no output. Lesson 20.3's own Verification asserts
-#           `grep -c 'useTranslations' src/components/layout/LocaleSwitcher.tsx`
+#           `grep -c 'useT' src/components/layout/LocaleSwitcher.tsx`
 #           is 0 — Header resolves those three strings on the server and hands
 #           over finished props, so this namespace never crosses the boundary.
-grep -rn 'useTranslations' src/components/ | sort
+grep -rn 'useT(' src/components/ | sort
 # Expected: only client components that genuinely call it, and none of them
-#           with 'locale'. If ONE does, stop: keep the namespace and record why.
+#           with 'locale'. If ONE does, stop: add the namespace to
+#           CLIENT_NAMESPACES and record why.
 ```
 
-With no consumer found, remove it. Two lines, both of which Lesson 20.3 shows verbatim.
-
-```tsx
-// next-app/src/app/[locale]/layout.tsx — the destructure, one member removed
-// `locale` was in this list and had no client consumer: Lesson 20.3's own
-// Verification asserts LocaleSwitcher calls useTranslations zero times, because
-// Header resolves its three strings on the server. Lesson 20.3 Key Concept 7
-// says six namespaces; the code shipped seven. The measurement found it.
-  const { nav, incidents, incidentForm, hobt, auth, common } = messages;
-```
-
-```tsx
-// next-app/src/app/[locale]/layout.tsx — the provider, the same member removed
-        <NextIntlClientProvider messages={{ nav, incidents, incidentForm, hobt, auth, common }}>
-```
+If a namespace in `CLIENT_NAMESPACES` has no client consumer, remove it from the array in
+`src/app/[locale]/layout.tsx`; if a client component calls `useT` with a namespace that is not in
+the list, add it — the provider only carries what the list names.
 
 **Verify §4:**
 
-- [ ] `curl` now finds **six** namespace names in the document, not seven.
+- [ ] `curl` finds **six** namespace names in the document, not seven, and `locale` is not one
+      of them.
 - [ ] The locale switcher still works in all three locales and its label is still translated — it
-      comes from props, which is the whole reason this removal is safe.
-- [ ] `npx playwright test` passes. A missing namespace is a **runtime** `MISSING_MESSAGE`, not a
-      compile error, so the e2e run is the check that matters here.
+      comes from props, which is the whole reason `locale` is safely absent.
+- [ ] `npx playwright test` passes. A namespace missing from the provider is a **runtime**
+      failure — the raw key renders and `/locales/<lng>/<ns>.json` returns a 404 — not a compile
+      error, so the e2e run is the check that matters here.
 - [ ] Record the payload delta per route. It is small; record it anyway, because "small" is a
       measurement and "negligible" is an opinion.
 
@@ -742,8 +723,8 @@ ______ `'use client'` files at the end of Module 20; ______ after this lesson.
 
 | Change | Effect | Measured |
 |---|---|---|
-| `@next/bundle-analyzer`, nested inside `withNextIntl` | `npm run analyze` | n/a — devDependency, MIT |
-| `locale` namespace removed from `NextIntlClientProvider` | seven namespaces to six; Lesson 20.3's Key Concept 7 said six and the code shipped seven | ______ bytes of flight payload per route |
+| `@next/bundle-analyzer`, wrapping `nextConfig` | `npm run analyze` | n/a — devDependency, MIT |
+| `I18nProvider` namespaces measured, not changed | six namespaces reach the browser, `locale` is not one; Lesson 20.3's Key Concept 7 holds | ______ bytes of flight payload per route |
 | `'use client'` deleted from `blocks/HobtCta.tsx` | `src/components/blocks/` is now entirely server-rendered | ______ kB on content routes |
 | `next/dynamic` on `LeadForm` inside `GetDemoDialog` | one fewer form hydrating on `/hobt`; bytes unchanged, because `#lead` mounts the same chunk eagerly | ______ ms TBT |
 
@@ -798,15 +779,12 @@ cd next-app
 npm run verify
 # Expected: exit 0, silent
 
-# 2. THE CONFIG CHECK. Two wrappers, nested, and next-intl still outermost.
-#    Replacing the wrapper instead of nesting inside it removes i18n from the
-#    build with NO error: pages render and every t() throws on first request.
-grep -c 'withNextIntl' next.config.ts
-# Expected: 2 — the createNextIntlPlugin call and the export
+# 2. THE CONFIG CHECK. One wrapper, wrapping the config directly. Lesson 20.3
+#    puts no i18n plugin in this file, so there is no ordering to get wrong.
 grep -c 'withBundleAnalyzer' next.config.ts
 # Expected: 2 — the factory call and the export
-grep -c 'export default withNextIntl(withBundleAnalyzer(nextConfig));' next.config.ts
-# Expected: 1 — this exact nesting, in this order
+grep -c 'export default withBundleAnalyzer(nextConfig);' next.config.ts
+# Expected: 1 — this exact export
 
 # 3. NEGATIVE — the config object that six lessons share did not shrink. A
 #    config object that shrank means you pasted over somebody else's lesson.
@@ -823,11 +801,10 @@ grep -c 'trailingSlash' next.config.ts
 grep -c 'allowedOrigins' next.config.ts
 # Expected: 1 — Lesson 15.5's
 
-# 4. Proof the i18n plugin still runs. A missing plugin is a RUNTIME failure,
-#    so a build that succeeds proves nothing — render a page that calls t().
+# 4. Proof i18n still works. A broken i18n setup is a RUNTIME failure, so a
+#    build that succeeds proves nothing — render a page that calls t().
 curl -s http://localhost:3000/de/incidents | grep -c 'Vorf\|Incidents'
-# Expected: 1 or more — a translated heading rendered. If this page 500s with a
-#           message about next-intl/config, check 2 is the reason.
+# Expected: 1 or more — a translated heading rendered.
 
 # 5. NEGATIVE — ANALYZE is in no env file. It is a shell-only flag, the same
 #    discipline appendix 04 §3.1 gives E2E_MODE.
@@ -861,13 +838,13 @@ node -e "const p=require('./package.json'); process.exit(p.devDependencies?.['@n
 curl -s http://localhost:3000/en/hobt \
   | grep -o '\\"\(nav\|locale\|incidents\|incidentForm\|hobt\|auth\|common\)\\"' | sort -u | wc -l
 # Expected: 6 — Lesson 20.3 Key Concept 7's number, now also the code's number
-grep -c "locale: localeMessages" 'src/app/[locale]/layout.tsx'
-# Expected: 0 — the namespace with no client consumer is gone
+grep -c "'locale'" 'src/app/[locale]/layout.tsx'
+# Expected: 0 — `locale` is not in CLIENT_NAMESPACES
 
-# 10. NEGATIVE — and it had no consumer, which is why removing it was safe
-grep -rn "useTranslations('locale')" src/ | wc -l
+# 10. NEGATIVE — and it has no consumer, which is why its absence is safe
+grep -rn "useT('locale')" src/ | wc -l
 # Expected: 0
-grep -c 'useTranslations' src/components/layout/LocaleSwitcher.tsx
+grep -c 'useT' src/components/layout/LocaleSwitcher.tsx
 # Expected: 0 — Lesson 20.3's own assertion, still true
 
 # 11. NEGATIVE — the four server-only namespaces never reached the browser
@@ -962,9 +939,9 @@ npx playwright test
 # Expected: 0 failures
 ```
 
-If check 4 returns a 500 mentioning `next-intl/config`, you replaced the wrapper instead of
-nesting inside it. That failure does not appear at build time, it appears on the first request to
-a page that calls `t()` — which is why check 2 is a count and check 4 renders a German page.
+If check 4 renders an untranslated key or a 500, the i18n setup in `src/lib/i18n/` changed, not the
+wrapper in `next.config.ts`. That failure does not appear at build time, it appears on the first
+request to a page that calls `t()` — which is why check 4 renders a German page.
 
 ## Control Questions
 
@@ -979,10 +956,10 @@ a page that calls `t()` — which is why check 2 is a count and check 4 renders 
 3. Three lessons deferred `useMemo` to this one and the profile declined it. Construct the
    smallest realistic change to `IncidentCard` that would make `useMemo` on the filter chain the
    right call, and say what number in a profile would tell you the moment it became right.
-4. Lesson 20.3's Key Concept 7 said six namespaces and its code passed seven, and its own
-   Verification contained the evidence that the seventh was unnecessary. Explain why neither
-   TypeScript nor `npm run verify` nor the e2e suite caught the discrepancy, and propose a check
-   that would have.
+4. Lesson 20.3's Key Concept 7 says the provider carries six namespaces, a list written in one
+   file about behaviour spread across many. Explain why neither TypeScript nor `npm run verify`
+   nor the e2e suite would notice a seventh namespace creeping into `CLIENT_NAMESPACES`, and
+   propose a check that would.
 5. A colleague's pull request adds a 45 kB charting library to `IncidentCard` so each card shows a
    sparkline, and wraps it in `next/dynamic` "so it does not affect the bundle". Evaluate that
    claim against Key Concepts 1, 6 and 9, and state what you would ask them to measure before you

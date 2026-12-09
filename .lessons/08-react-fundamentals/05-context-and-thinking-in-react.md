@@ -349,7 +349,7 @@ lives**, and the intermediate component only positions it.
 | 4. a state library | not in this course. Twenty-four modules and the answer never becomes Redux or Zustand. |
 
 Module 11 uses composition heavily for the app shell, and this is the only context the finished
-application has outside `next-intl`'s in Module 20. One context in twenty-four modules is the
+application has outside `next-i18next`'s in Module 20. One context in twenty-four modules is the
 right number.
 
 ### 10. The state inventory for the incident UI

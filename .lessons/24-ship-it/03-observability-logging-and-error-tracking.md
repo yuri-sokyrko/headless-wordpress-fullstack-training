@@ -495,9 +495,9 @@ export function errorFields(error: unknown): Record<string, unknown> {
 
 ### Step 2: Mint the id in proxy, as concern **one**
 
-The frozen order is: **(1) mint the request id, (2) next-intl, (3) the auth gate, (4) attach
+The frozen order is: **(1) mint the request id, (2) locale handling, (3) the auth gate, (4) attach
 response headers.** This step inserts concern 1 at the very top. It must be first because the id
-has to be on **every** response including a redirect — mint it after next-intl and a locale
+has to be on **every** response including a redirect — mint it after locale handling and a locale
 redirect leaves the trace.
 
 ```ts
@@ -951,8 +951,8 @@ Sentry.init({
 
 **Verify §6:**
 
-- [ ] `grep -c 'withSentryConfig' next.config.ts` is `0`, and `grep -c 'withNextIntl' next.config.ts`
-      is still `2`.
+- [ ] `grep -c 'withSentryConfig' next.config.ts` is `0`, and `grep -c 'export default' next.config.ts`
+      is `1` — once Sentry is wired in, the export is the one place it wraps `nextConfig`.
 - [ ] `grep -rc 'productionBrowserSourceMaps' next.config.ts` is `0`. Enabling it both generates
       browser source maps **and serves them** — Key Concept 7 has the reversal condition and it
       requires the delete step in the same pull request.

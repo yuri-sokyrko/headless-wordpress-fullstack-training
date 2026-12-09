@@ -74,7 +74,7 @@ are fetching is data you modelled yourself.
 | # | Module | Lessons | New Technology | What You Build |
 |---|---|---|---|---|
 | 19 | [SEO: Yoast, Metadata & Structured Data](19-seo-yoast-and-structured-data/) | 4 | WPGraphQL Yoast SEO, Metadata API, JSON-LD | Editor-controlled `<head>`, rich results, sitemap |
-| 20 | [Internationalization](20-internationalization/) | 4 | Polylang, WPGraphQL Polylang, next-intl | en/uk/de with a switcher and valid hreflang |
+| 20 | [Internationalization](20-internationalization/) | 4 | Polylang, WPGraphQL Polylang, next-i18next | en/uk/de with a switcher and valid hreflang |
 | 21 | [Core Web Vitals & Performance Budgets](21-core-web-vitals-and-performance/) | 4 | Lighthouse CI, `web-vitals`, bundle analyzer | A measured CWV pass and enforced budgets |
 | 22 | [Accessibility](22-accessibility/) | 4 | axe, keyboard & screen-reader testing, WCAG 2.2 | An audit, the fixes, and a11y in CI |
 | 23 | [Testing Deep Dive & Agentic QA](23-testing-deep-dive-and-agentic-qa/) | 9 | RTL, MSW, Pest, `wp-phpunit`, Playwright MCP | Five green suites + agent-driven exploratory QA |

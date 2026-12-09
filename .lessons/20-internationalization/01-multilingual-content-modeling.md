@@ -157,7 +157,7 @@ There are two slugs in a WordPress URL and they come from different places:
 **Write that table down, because it is the fact that decides Lesson 20.3's routing model.** If
 `incidents` cannot become `vorfaelle` on the WordPress side, then a Next route segment that says
 `vorfaelle` disagrees with every `uri` WordPress returns, every menu item, every Yoast canonical
-and every preview link. Lesson 20.3 declines next-intl's localised `pathnames` for exactly this
+and every preview link. Lesson 20.3 declines next-i18next's localised `pathnames` for exactly this
 reason and states the condition that reverses it (buy Polylang Pro). The decision reads as a
 consequence of this table rather than as a preference, which is why the table lives in the
 WordPress lesson.
@@ -535,7 +535,7 @@ function polylang_options(): array {
 		'hide_default'  => 1,
 
 		// NO automatic browser redirect. Polylang would otherwise 302 a visitor
-		// from `/` to their Accept-Language match, which fights next-intl's
+		// from `/` to their Accept-Language match, which fights the next-i18next
 		// proxy (Lesson 20.3) and makes the canonical URL depend on who is
 		// asking. One system owns locale detection, and it is the front end.
 		'browser'       => 0,

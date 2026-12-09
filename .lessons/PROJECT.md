@@ -243,7 +243,7 @@ Next /api/revalidate  →  1. timestamp within ±300s   (replay guard)
 | Preview | Faust.js (evaluated), Next `draftMode()` (adopted) | 17 |
 | Caching | ISR, cache tags, HMAC revalidation webhooks | 18 |
 | SEO | Yoast, Next Metadata API, JSON-LD | 19 |
-| i18n | Polylang + next-intl | 20 |
+| i18n | Polylang + next-i18next | 20 |
 | Performance | Lighthouse CI, `web-vitals`, `@next/bundle-analyzer` | 21 |
 | Accessibility | axe-core, `@axe-core/playwright`, WCAG 2.2 AA | 22 |
 | Testing (JS) | Vitest, React Testing Library, MSW v2, Playwright | 12, 23 |

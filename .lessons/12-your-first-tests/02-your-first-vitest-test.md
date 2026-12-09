@@ -19,9 +19,9 @@ builders from Lesson 10.3 and the error mapper from Lesson 10.4 — because both
 functions, and pure functions are where unit tests pay for themselves immediately.
 
 **Vitest, not Jest**, and the reason is concrete rather than fashionable. This project is
-native ESM end to end, and two dependencies it will acquire — `next-intl` in Module 20 and MSW
-v2 in Module 23 — publish ESM only. Jest would need a Babel or SWC transform pipeline
-configured, maintained and debugged in order to import them, and that pipeline is a permanent
+native ESM end to end, and a dependency it will acquire — MSW
+v2 in Module 23 — publishes ESM only. Jest would need a Babel or SWC transform pipeline
+configured, maintained and debugged in order to import it, and that pipeline is a permanent
 tax paid to make a test runner accept modern JavaScript. Vitest reads your `tsconfig.json`
 paths, understands ESM natively, and shares Vite's transform pipeline. The lesson also teaches
 the part most tutorials skip: making a test fail on purpose, reading the diff output, and

@@ -885,8 +885,8 @@ grep -c 'ƒ /\[locale\]/hobt' /tmp/btt-routes-212.txt
 #     this file and this one only added a font.
 grep -c 'PreviewBanner' 'src/app/[locale]/layout.tsx'
 # Expected: 1 — Lesson 17.2's
-grep -c 'NextIntlClientProvider' 'src/app/[locale]/layout.tsx'
-# Expected: 1 — Lesson 20.3's
+grep -c 'I18nProvider' 'src/app/[locale]/layout.tsx'
+# Expected: 2 — the import and the element, Lesson 20.3's
 grep -c 'metadataBase' 'src/app/[locale]/layout.tsx'
 # Expected: 1 — Lesson 09.1's, which Lesson 19.2 audits rather than edits
 grep -c 'lang={locale}' 'src/app/[locale]/layout.tsx'
