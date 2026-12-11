@@ -703,109 +703,95 @@ describe('locale-scoped tags (Lesson 20.4)', () => {
 Key Concept 9: a Next-side rename alone converts working invalidation into a silent no-op that
 returns `200`. Both halves move together or neither does.
 
+The file has no class. It is a `Blame\Core` namespace of plain functions (`revalidate_send()`,
+`revalidate_locale_of_post()`, …), so the new builders are **functions in that namespace**, not
+methods. Lesson 18.3 deliberately sends identifiers and lets Next build tags; these functions
+are the PHP twin of `tags.ts` that Verification compares string by string, and they give
+PHP-side callers (WP-CLI, logging, tests) the same tag Next would emit.
+
 ```php
 // wordpress-headless/wp-content/plugins/blame-the-tech-core/includes/Revalidate.php
-// Add these three methods to the class Lesson 18.3 wrote, and route its payload
-// builder through the first two. This file is the PHP half of the contract in
-// next-app/src/lib/graphql/tags.ts, and Verification compares them string by
-// string.
+// Append these three functions to the file, after revalidate_locale_of_post().
+// They are the PHP half of the contract in next-app/src/lib/graphql/tags.ts.
 
-	/**
-	 * `type[:locale]:slug` — the locale is INFIXED. Matches nodeTag() in tags.ts.
-	 *
-	 * @throws \InvalidArgumentException When a segment cannot produce a valid tag.
-	 */
-	public static function node_tag( string $type, string $slug, ?string $locale = null ): string {
-		$parts = null === $locale
-			? array( $type, $slug )
-			: array( $type, $locale, $slug );
+/**
+ * `type[:locale]:slug` — the locale is INFIXED. Matches nodeTag() in tags.ts.
+ *
+ * @throws \InvalidArgumentException When a segment cannot produce a valid tag.
+ */
+function revalidate_node_tag(string $type, string $slug, ?string $locale = null): string {
+	$parts = null === $locale
+		? array($type, $slug)
+		: array($type, $locale, $slug);
 
-		return implode( ':', array_map( array( self::class, 'segment' ), $parts ) );
+	return implode(':', array_map(__NAMESPACE__ . '\\revalidate_tag_segment', $parts));
+}
+
+/**
+ * `plural[:locale]` — the locale is APPENDED. Matches listTag() in tags.ts.
+ *
+ * The map is spelled out rather than derived: `tech_review` becomes `reviews`,
+ * not `tech_reviews`, and no pluralisation rule would have guessed that.
+ */
+function revalidate_list_tag(string $type, ?string $locale = null): string {
+	$plural = array(
+		'incident' => 'incidents',
+		'post' => 'posts',
+		'tech_review' => 'reviews',
+		'page' => 'pages',
+	);
+
+	if(!isset($plural[$type])) {
+		throw new \InvalidArgumentException(sprintf('No list tag for post type %s.', $type));
 	}
 
-	/**
-	 * `plural[:locale]` — the locale is APPENDED. Matches listTag() in tags.ts.
-	 *
-	 * The map is spelled out rather than derived: `tech_review` becomes `reviews`,
-	 * not `tech_reviews`, and no pluralisation rule would have guessed that.
-	 */
-	public static function list_tag( string $type, ?string $locale = null ): string {
-		$plural = array(
-			'incident'    => 'incidents',
-			'post'        => 'posts',
-			'tech_review' => 'reviews',
-			'page'        => 'pages',
+	return null === $locale
+		? $plural[$type]
+		: $plural[$type] . ':' . revalidate_tag_segment($locale);
+}
+
+/**
+ * The PHP twin of segment() in tags.ts, with the same two rejections.
+ *
+ * mb_strtolower(), NOT strtolower(): plain strtolower() is byte-wise and
+ * leaves `Відмова-01` untouched, while JavaScript's toLowerCase() is
+ * Unicode-aware. That single difference is enough to make every Ukrainian
+ * invalidation a silent no-op, and it is the reason Verification compares the
+ * two implementations on a mixed-case Cyrillic slug rather than on `dns`.
+ */
+function revalidate_tag_segment(string $value): string {
+	$value = mb_strtolower(trim($value), 'UTF-8');
+
+	if('' === $value) {
+		throw new \InvalidArgumentException('cache tag: empty slug — nothing to tag.');
+	}
+
+	if(false !== strpos($value, ':')) {
+		throw new \InvalidArgumentException(
+			sprintf('cache tag: slug "%s" contains ":", which is the separator.', $value)
 		);
-
-		if ( ! isset( $plural[ $type ] ) ) {
-			throw new \InvalidArgumentException( sprintf( 'No list tag for post type %s.', $type ) );
-		}
-
-		return null === $locale
-			? $plural[ $type ]
-			: $plural[ $type ] . ':' . self::segment( $locale );
 	}
 
-	/**
-	 * The PHP twin of segment() in tags.ts, with the same two rejections.
-	 *
-	 * mb_strtolower(), NOT strtolower(): plain strtolower() is byte-wise and
-	 * leaves `Відмова-01` untouched, while JavaScript's toLowerCase() is
-	 * Unicode-aware. That single difference is enough to make every Ukrainian
-	 * invalidation a silent no-op, and it is the reason Verification compares the
-	 * two implementations on a mixed-case Cyrillic slug rather than on `dns`.
-	 */
-	private static function segment( string $value ): string {
-		$value = mb_strtolower( trim( $value ), 'UTF-8' );
-
-		if ( '' === $value ) {
-			throw new \InvalidArgumentException( 'cache tag: empty slug — nothing to tag.' );
-		}
-
-		if ( false !== strpos( $value, ':' ) ) {
-			throw new \InvalidArgumentException(
-				sprintf( 'cache tag: slug "%s" contains ":", which is the separator.', $value )
-			);
-		}
-
-		return $value;
-	}
+	return $value;
+}
 ```
 
-The payload already carries `locale` — Lesson 18.3 put it there, parsed it, and said this is
-where it starts mattering. Two things change in the hook:
+The payload already carries `locale`, and `revalidate_locale_of_post()` already asks Polylang for
+the post's own language (not the site default, and not the language of whoever pressed Publish).
+Lesson 18.3 left it falling back to `'en'`; that fallback stays, because the payload's `locale`
+is a required string on the Next side. Nothing in the hooks changes.
 
-```php
-// wordpress-headless/wp-content/plugins/blame-the-tech-core/includes/Revalidate.php — edit
-	// The post's OWN language, from Polylang. Not the site default, and not the
-	// language of whoever pressed Publish.
-	$locale = function_exists( 'pll_get_post_language' )
-		? pll_get_post_language( $post_id )
-		: null;
-
-	// pll_get_post_language() returns false for a post with no language — an
-	// attachment, or content created before Lesson 20.1 ran. `null` then means
-	// "no locale segment", which produces the shared tag, which is the correct
-	// conservative answer for something outside the translation model.
-	$locale = ( is_string( $locale ) && '' !== $locale ) ? $locale : null;
-```
-
-And the term branch keeps the shared form **plus** the ID-keyed tag Lesson 18.3 added:
-
-```php
-// wordpress-headless/wp-content/plugins/blame-the-tech-core/includes/Revalidate.php — edit
-	// Terms are NOT translated (Lesson 20.1), so a term tag carries no locale and
-	// one edit correctly invalidates all three languages. Keep both forms Lesson
-	// 18.3 emits — the slug-keyed tag and the id-keyed one.
-```
+Terms are NOT translated (Lesson 20.1), so `revalidate_send_term()` keeps sending the shared
+payload — slug **and** `termId`, the two forms Lesson 18.3 emits — and one edit correctly
+invalidates all three languages.
 
 **Verify §5:**
 
 - [ ] `docker compose exec wordpress php -l /var/www/html/wp-content/plugins/blame-the-tech-core/includes/Revalidate.php`
       prints `No syntax errors detected`.
-- [ ] `docker compose run --rm -T wpcli wp eval 'echo Blame\Core\Revalidate::node_tag("incident","incident-01-de","de");'`
+- [ ] `docker compose run --rm -T wpcli wp eval 'echo Blame\Core\revalidate_node_tag("incident","incident-01-de","de");'`
       prints `incident:de:incident-01-de`.
-- [ ] `docker compose run --rm -T wpcli wp eval 'echo Blame\Core\Revalidate::list_tag("tech_review","de");'`
+- [ ] `docker compose run --rm -T wpcli wp eval 'echo Blame\Core\revalidate_list_tag("tech_review","de");'`
       prints `reviews:de` — **not** `tech_reviews:de`.
 - [ ] `grep -c 'strtolower' includes/Revalidate.php` matches only `mb_strtolower`. A bare
       `strtolower` is the bug this whole step exists to prevent.
@@ -970,7 +956,7 @@ entry, so no page ever advertises an alternate that is really another language.
 **Cache tags are locale-scoped.** Node tags infix the locale (`incident:de:incident-01-de`);
 list tags append it (`incidents:de`); term, site and menu tags carry none, because taxonomies
 are not translatable in this project and one term is shared by all three languages. The strings
-are built by `src/lib/graphql/tags.ts` and reproduced by `Blame\Core\Revalidate` in PHP. The PHP
+are built by `src/lib/graphql/tags.ts` and reproduced by `Blame\Core\revalidate_node_tag()` and `revalidate_list_tag()` in PHP. The PHP
 side uses `mb_strtolower()`; `strtolower()` would leave Cyrillic slugs uppercase and every
 Ukrainian invalidation would silently do nothing.
 
@@ -1065,10 +1051,10 @@ console.log(incidentTag('Відмова-01', 'uk'));
 
 cd ../wordpress-headless
 docker compose run --rm -T wpcli wp eval '
-echo Blame\Core\Revalidate::node_tag("incident","incident-01-de","de"), PHP_EOL;
-echo Blame\Core\Revalidate::list_tag("incident","de"), PHP_EOL;
-echo Blame\Core\Revalidate::node_tag("page","hobt-de","de"), PHP_EOL;
-echo Blame\Core\Revalidate::node_tag("incident","Відмова-01","uk"), PHP_EOL;
+echo Blame\Core\revalidate_node_tag("incident","incident-01-de","de"), PHP_EOL;
+echo Blame\Core\revalidate_list_tag("incident","de"), PHP_EOL;
+echo Blame\Core\revalidate_node_tag("page","hobt-de","de"), PHP_EOL;
+echo Blame\Core\revalidate_node_tag("incident","Відмова-01","uk"), PHP_EOL;
 ' > /tmp/btt-tags-php.txt
 
 diff /tmp/btt-tags-ts.txt /tmp/btt-tags-php.txt && echo IDENTICAL
