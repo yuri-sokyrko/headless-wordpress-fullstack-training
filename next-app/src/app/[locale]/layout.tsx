@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { I18nProvider } from 'next-i18next/client';
@@ -15,6 +15,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { SkipLink } from '@/components/layout/SkipLink';
 import { PreviewBanner } from '@/components/preview/PreviewBanner';
+import { UntranslatedNotice } from '@/components/layout/LocaleSwitcher';
 
 import './globals.css';
 
@@ -99,6 +100,9 @@ export default async function LocaleLayout({
             several browsers, so the next Tab continues from the skip link —
             straight back into the nav the user was skipping. Key Concept 6. */}
           <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
+            <Suspense fallback={null}>
+              <UntranslatedNotice labels={{ dismiss: 'Dismiss' }} />
+            </Suspense>
             {children}
           </main>
 

@@ -5,6 +5,7 @@ import { ReviewsListDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag } from '@/lib/graphql/tags';
 import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
+import { alternatesForPath } from '@/lib/seo/alternates';
 import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
 import { notFound } from 'next/navigation';
 
@@ -18,11 +19,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
-  return archiveMetadata({
+  const meta = archiveMetadata({
     heading: 'The reviews',
     description: 'Ratings for the tools and vendors that caused the incidents.',
     path: `/${locale}/reviews`,
   });
+
+  return {
+    ...meta,
+    alternates: { ...meta.alternates, ...alternatesForPath((target) => `/${target}/reviews`) },
+  };
 }
 
 export default async function ReviewsPage({
@@ -37,7 +43,7 @@ export default async function ReviewsPage({
   const { techReviews } = await fetchGraphQL(
     ReviewsListDocument,
     { first: 8, language: localeToLanguageCode(locale) },
-    { revalidate: 3600, tags: [listTag('review')] }
+    { revalidate: 3600, tags: [listTag('review', locale)] }
   );
 
   return (

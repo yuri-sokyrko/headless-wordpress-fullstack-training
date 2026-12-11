@@ -6,6 +6,7 @@ import { IncidentFilterProvider } from '@/components/incidents/IncidentFilterPro
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { listTag } from '@/lib/graphql/tags';
 import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
+import { alternatesForPath } from '@/lib/seo/alternates';
 import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
 import { IncidentsListDocument } from '@/gql/graphql';
 import type { IncidentsListQuery } from '@/gql/graphql';
@@ -33,7 +34,7 @@ export async function generateMetadata({
 
   const page = Number.parseInt(first(query.page) ?? '1', 10);
 
-  return archiveMetadata({
+  const meta = archiveMetadata({
     heading: 'All incidents',
     description:
       'Every outage, misconfiguration and 3am pager alert, with the blame fromally assigned.',
@@ -48,6 +49,11 @@ export async function generateMetadata({
       first(query.severity) !== undefined ||
       first(query.scapegoat) !== undefined,
   });
+
+  return {
+    ...meta,
+    alternates: { ...meta.alternates, ...alternatesForPath((target) => `/${target}/incidents`) },
+  };
 }
 
 export default async function IncidentsPage({
@@ -79,7 +85,7 @@ export default async function IncidentsPage({
     data = await fetchGraphQL(
       IncidentsListDocument,
       { first: 12, language: localeToLanguageCode(locale), search },
-      { revalidate: 300, tags: [listTag('incident')] }
+      { revalidate: 300, tags: [listTag('incident', locale)] }
     );
   } catch (error) {
     // A TRANSPORT failure: WordPress mid-deploy, a container restart, or

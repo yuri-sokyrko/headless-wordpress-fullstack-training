@@ -250,4 +250,65 @@ function revalidate_locale_of_post(\WP_Post $post): string {
 		// first diagnostic step possible at all.
 		error_log(sprintf('[btt] revalidate -> %s %s', $base . '/api/revalidate', $body));
 	}
- }
+}
+
+/**
+ * `type[:locale]:slug` — the locale is INFIXED. Matches nodeTag() in tags.ts.
+ *
+ * @throws \InvalidArgumentException When a segment cannot produce a valid tag.
+ */
+function revalidate_node_tag(string $type, string $slug, ?string $locale = null): string {
+	$parts = null === $locale
+		? array($type, $slug)
+		: array($type, $locale, $slug);
+
+	return implode(':', array_map(__NAMESPACE__ . '\\revalidate_tag_segment', $parts));
+}
+
+/**
+ * `plural[:locale]` — the locale is APPENDED. Matches listTag() in tags.ts.
+ *
+ * The map is spelled out rather than derived: `tech_review` becomes `reviews`,
+ * not `tech_reviews`, and no pluralisation rule would have guessed that.
+ */
+function revalidate_list_tag(string $type, ?string $locale = null): string {
+	$plural = array(
+		'incident' => 'incidents',
+		'post' => 'posts',
+		'tech_review' => 'reviews',
+		'page' => 'pages',
+	);
+
+	if(!isset($plural[$type])) {
+		throw new \InvalidArgumentException(sprintf('No list tag for post type %s.', $type));
+	}
+
+	return null === $locale
+		? $plural[$type]
+		: $plural[$type] . ':' . revalidate_tag_segment($locale);
+}
+
+/**
+ * The PHP twin of segment() in tags.ts, with the same two rejections.
+ *
+ * mb_strtolower(), NOT strtolower(): plain strtolower() is byte-wise and
+ * leaves `Відмова-01` untouched, while JavaScript's toLowerCase() is
+ * Unicode-aware. That single difference is enough to make every Ukrainian
+ * invalidation a silent no-op, and it is the reason Verification compares the
+ * two implementations on a mixed-case Cyrillic slug rather than on `dns`.
+ */
+function revalidate_tag_segment(string $value): string {
+	$value = mb_strtolower(trim($value), 'UTF-8');
+
+	if('' === $value) {
+		throw new \InvalidArgumentException('cache tag: empty slug — nothing to tag.');
+	}
+
+	if(false !== strpos($value, ':')) {
+		throw new \InvalidArgumentException(
+			sprintf('cache tag: slug "%s" contains ":", which is the separator.', $value)
+		);
+	}
+
+	return $value;
+}

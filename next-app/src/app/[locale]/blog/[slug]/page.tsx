@@ -46,9 +46,9 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
   return params;
 }
 
-const cacheOptions = (slug: string) => ({
+const cacheOptions = (slug: string, locale: string) => ({
   revalidate: 3600,
-  tags: [postTag(slug), listTag('post')],
+  tags: [postTag(slug, locale), listTag('post', locale)],
 });
 
 export async function generateMetadata({
@@ -62,7 +62,7 @@ export async function generateMetadata({
   try {
     if (!isLocale(locale)) notFound();
 
-    const options = cacheOptions(slug);
+    const options = cacheOptions(slug, locale);
     const data = await fetchGraphQL(PostBySlugDocument, { slug }, options);
     const post = data.post;
 
@@ -95,7 +95,7 @@ export default async function PostPage({
 
   const data =
     previewJwt === null
-      ? await fetchGraphQL(PostBySlugDocument, { slug }, cacheOptions(slug))
+      ? await fetchGraphQL(PostBySlugDocument, { slug }, cacheOptions(slug, locale))
       : await fetchGraphQLAuthed(
           PostBySlugDocument,
           { slug, asPreview: true },

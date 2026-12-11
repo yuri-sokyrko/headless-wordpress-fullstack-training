@@ -21,6 +21,7 @@ import {
   stripLocalePrefix,
   requireLocalisedNode,
 } from '@/lib/i18n/locale';
+import { alternatesForPath } from '@/lib/seo/alternates';
 
 // Lesson 10.3's policy table. Pages change by editorial action, so 3600 until
 // Module 18's webhook makes it immediate.
@@ -43,7 +44,7 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
     const data = await fetchGraphQL(
       PageUrisDocument,
       { first: 50, language: localeToLanguageCode(locale) },
-      { revalidate: 3600, tags: [listTag('page')] }
+      { revalidate: 3600, tags: [listTag('page', locale)] }
     );
 
     for (const node of data.pages?.nodes ?? []) {
@@ -69,9 +70,9 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
   );
 }
 
-const cacheOptions = (name: string) => ({
+const cacheOptions = (name: string, locale: string) => ({
   revalidate: 3600,
-  tags: [pageTag(name), listTag('page')],
+  tags: [pageTag(name, locale), listTag('page', locale)],
 });
 
 export async function generateMetadata({
@@ -88,19 +89,24 @@ export async function generateMetadata({
   try {
     if (!isLocale(locale)) notFound();
 
-    const options = cacheOptions(name);
+    const options = cacheOptions(name, locale);
     const data = await fetchGraphQL(PageByUriDocument, { uri }, options);
     const page = data.page;
 
     if (page === null) return notFoundMetadata();
 
-    return yoastToMetadata({
+    const meta = yoastToMetadata({
       seo: page.seo,
       title: page.title,
       summary: null,
       path: `/${locale}/${uri}`,
       ogType: 'website',
     });
+
+    return {
+      ...meta,
+      alternates: { ...meta.alternates, ...alternatesForPath((target) => `/${target}${uri}`) },
+    };
   } catch {
     return notFoundMetadata();
   }
@@ -125,7 +131,7 @@ export default async function WordPressPage({
   // noUncheckedIndexedAccess (Lesson 07.3) is why this needs the `??`.
   const name = slug[slug.length - 1] ?? 'index';
 
-  const data = await fetchGraphQL(PageByUriDocument, { uri }, cacheOptions(name));
+  const data = await fetchGraphQL(PageByUriDocument, { uri }, cacheOptions(name, locale));
 
   const page = requireLocalisedNode(data.page, {
     locale,

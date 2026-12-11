@@ -45,9 +45,9 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
   return params;
 }
 
-const cacheOptions = (slug: string) => ({
+const cacheOptions = (slug: string, locale: string) => ({
   revalidate: 3600,
-  tags: [reviewTag(slug), listTag('review')],
+  tags: [reviewTag(slug, locale), listTag('review', locale)],
 });
 
 function describeReview(
@@ -80,7 +80,7 @@ export async function generateMetadata({
   try {
     if (!isLocale(locale)) notFound();
 
-    const options = cacheOptions(slug);
+    const options = cacheOptions(slug, locale);
     const data = await fetchGraphQL(ReviewBySlugDocument, { slug }, options);
     const techReview = data.techReview;
 
@@ -113,7 +113,7 @@ export default async function ReviewsPage({
 
   const data =
     previewJwt === null
-      ? await fetchGraphQL(ReviewBySlugDocument, { slug }, cacheOptions(slug))
+      ? await fetchGraphQL(ReviewBySlugDocument, { slug }, cacheOptions(slug, locale))
       : await fetchGraphQLAuthed(
           ReviewBySlugDocument,
           { slug, asPreview: true },

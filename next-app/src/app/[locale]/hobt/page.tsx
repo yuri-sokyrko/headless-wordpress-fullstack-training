@@ -18,6 +18,7 @@ import {
   jsonLdScriptProps,
 } from '@/lib/seo/jsonLd';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
+import { alternatesForPath } from '@/lib/seo/alternates';
 import { DEFAULT_LOCALE, isLocale, siblingIn, type Locale } from '@/lib/i18n/locale';
 
 // STATIC, and the reason is commercial rather than technical (Key Concept 8).
@@ -32,14 +33,15 @@ export const revalidate = false;
 // From Step 1, read out of WordPress rather than assumed.
 const HOBT_URI = '/hobt/';
 
-const cacheOptions = () => ({
+const cacheOptions = (locale: string) => ({
   revalidate: false as const,
-  tags: [pageTag('hobt'), listTag('page')],
+  tags: [pageTag('hobt', locale), listTag('page', locale)],
 });
 
 type HobtPage = NonNullable<Awaited<ReturnType<typeof fetchHobtSource>>['page']>;
 
-const fetchHobtSource = () => fetchGraphQL(HobtPromoDocument, { uri: HOBT_URI }, cacheOptions());
+const fetchHobtSource = (locale: Locale) =>
+  fetchGraphQL(HobtPromoDocument, { uri: HOBT_URI }, cacheOptions(locale));
 
 /**
  * The landing page for `locale`: `null` when there is no page at all, `'untranslated'`
@@ -51,7 +53,7 @@ const fetchHobtSource = () => fetchGraphQL(HobtPromoDocument, { uri: HOBT_URI },
  * Both generateMetadata and the page call this, and the fetches share cache keys.
  */
 async function resolveHobtPage(locale: Locale): Promise<HobtPage | 'untranslated' | null> {
-  const source = await fetchHobtSource();
+  const source = await fetchHobtSource(locale);
 
   if (source.page == null) return null;
   if (locale === DEFAULT_LOCALE) return source.page;
@@ -63,7 +65,7 @@ async function resolveHobtPage(locale: Locale): Promise<HobtPage | 'untranslated
   const translated = await fetchGraphQL(
     HobtPromoDocument,
     { uri: sibling.uri ?? '' },
-    cacheOptions()
+    cacheOptions(locale)
   );
 
   return translated.page ?? null;
@@ -85,13 +87,18 @@ export async function generateMetadata({
     // a URL that never renders is not worth a second fetch.
     if (page === null || page === 'untranslated') return notFoundMetadata();
 
-    return yoastToMetadata({
+    const meta = yoastToMetadata({
       seo: page.seo,
       title: page.title,
       summary: page.hobtPromo?.subheadline ?? null,
       path: `/${locale}/hobt`,
       ogType: 'website',
     });
+
+    return {
+      ...meta,
+      alternates: { ...meta.alternates, ...alternatesForPath((target) => `/${target}/hobt`) },
+    };
   } catch {
     return notFoundMetadata();
   }

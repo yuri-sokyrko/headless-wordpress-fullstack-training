@@ -6,6 +6,7 @@ import { fetchGraphQL } from '@/lib/graphql/client';
 import { PostsListDocument } from '@/gql/graphql';
 import { listTag } from '@/lib/graphql/tags';
 import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
+import { alternatesForPath } from '@/lib/seo/alternates';
 import { isLocale, localeToLanguageCode } from '@/lib/i18n/locale';
 
 export const revalidate = 3600;
@@ -18,11 +19,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
-  return archiveMetadata({
+  const meta = archiveMetadata({
     heading: 'The blog',
     description: 'Long-form incident post-mortems, and opinions nobody solicited.',
     path: `/${locale}/blog`,
   });
+
+  return {
+    ...meta,
+    alternates: { ...meta.alternates, ...alternatesForPath((target) => `${target}/blog`) },
+  };
 }
 
 export default async function BlogPage({
@@ -37,7 +43,7 @@ export default async function BlogPage({
   const { posts } = await fetchGraphQL(
     PostsListDocument,
     { first: 10, language: localeToLanguageCode(locale) },
-    { revalidate: 3600, tags: [listTag('post')] }
+    { revalidate: 3600, tags: [listTag('post', locale)] }
   );
 
   return (

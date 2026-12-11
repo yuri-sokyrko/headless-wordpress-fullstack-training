@@ -21,6 +21,7 @@ import {
   localeToLanguageCode,
   stripLocalePrefix,
 } from '@/lib/i18n/locale';
+import { routing } from '@/lib/i18n/routing';
 
 // First segments a dedicated route file owns, so a WordPress page at one of these
 // URIs is unreachable through [...slug]. The same set as Lesson 14.4's RESERVED.
@@ -30,6 +31,24 @@ const RESERVED = new Set(['hobt', 'blog', 'incidents', 'reviews', 'scapegoats'])
 // These numbers are the seed counts with headroom. Past a few thousand entries you
 // need cursor pagination here, or generateSitemaps.
 const PAGE_SIZE = 1000;
+
+/**
+ * A Next-owned path, in every locale, each entry declaring the whole cluster.
+ *
+ * `alternates.languages` here is the SITEMAP's channel for the same claim the
+ * <head> makes — it renders as xhtml:link inside each <url>. Two channels, one
+ * function producing both, which is the only way they stay in agreement.
+ */
+function staticEntries(siteUrl: string, path: string): MetadataRoute.Sitemap {
+  const languages = Object.fromEntries(
+    routing.locales.map((locale) => [locale, new URL(`/${locale}${path}`, siteUrl).toString()])
+  );
+
+  return routing.locales.map((locale) => ({
+    url: new URL(`/${locale}${path}`, siteUrl).toString(),
+    alternates: { languages },
+  }));
+}
 
 const settled = <T>(result: PromiseSettledResult<T>): T | null =>
   result.status === 'fulfilled' ? result.value : null;
@@ -41,10 +60,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // NO `priority` and NO `changeFrequency` anywhere below. Google has said for years
   // that it ignores both, so they are noise in a file whose only job is to be read
   // by a machine. `lastModified` IS used, which is why it is worth getting right.
-  const staticEntries: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
-    ['', '/incidents', '/blog', '/reviews', '/scapegoats', '/hobt'].map((path) => ({
-      url: url(`/${locale}${path}`),
-    }))
+  const staticPaths = ['', '/incidents', '/blog', '/reviews', '/scapegoats', '/hobt'];
+  const entries: MetadataRoute.Sitemap = staticPaths.flatMap((path) =>
+    staticEntries(siteUrl, path)
   );
 
   // allSettled, not all: one WordPress hiccup should cost you a section of the
@@ -84,8 +102,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { first: PAGE_SIZE },
     { revalidate: 3600 }
   ).catch(() => null);
-
-  const entries: MetadataRoute.Sitemap = [...staticEntries];
 
   const push = (path: string, modified: string | null | undefined): void => {
     const iso = isoInstant(modified);

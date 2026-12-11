@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocale, usePathName } from '@/lib/i18n/navigation';
 import { routing, type Locale } from '@/lib/i18n/routing';
 import { cn } from '@/lib/utils';
+import { useSearchParams } from 'next/navigation';
 
 /**
  * The locale switcher.
@@ -50,14 +51,15 @@ export function LocaleSwitcher({
     setSearch(window.location.search);
 
     // Which locales does this document actually exist in? The page published the
-    // answer as document metadata. Lesson 20.4 replaces this selector with
-    // `link[rel="alternate"][hreflang]` once the hreflang cluster exists, so
-    // there is one source of truth for that claim rather than two.
-    const content = document.querySelector('meta[name="btt:alternates"]')?.getAttribute('content');
+    // answer as document metadata.
+    const listed = Array.from(
+      document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]')
+    )
+      .map((link) => link.hreflang)
+      // x-default is not a locale, and routing.locales filters it out anyway.
+      .filter((code) => code !== 'x-default');
 
-    if (content === null || content === undefined || content === '') return;
-
-    const listed = content.split(' ');
+    if (listed.length === 0) return;
     setAvailable(routing.locales.filter((locale) => listed.includes(locale)));
   }, [pathname]);
 
@@ -109,5 +111,47 @@ export function LocaleSwitcher({
         );
       })}
     </nav>
+  );
+}
+
+/**
+ * The visible half of the untranslated-content policy (Lesson 20.2 section 8).
+ *
+ * Reads `?from=` with useSearchParams, so the surrounding page needs no
+ * `searchParams` prop and stays statically renderable — a Client Component
+ * reading the query does not make its parent dynamic. It DOES need a Suspense
+ * boundary during static rendering, which the layout provides.
+ */
+export function UntranslatedNotice({
+  labels,
+}: {
+  /** Locale code → "Not available in Deutsch — showing English", resolved on the server. */
+  readonly labels: Readonly<Record<string, string>>;
+}) {
+  const searchParams = useSearchParams();
+  const [dismissed, setDismissed] = useState(false);
+
+  const from = searchParams.get('from');
+  const message = from === null ? undefined : labels[from];
+
+  if (message === undefined || dismissed) return null;
+
+  return (
+    <div
+      // `status`, not `alert`: this is advisory, and `alert` interrupts a screen
+      // reader mid-sentence. Lesson 11.4's rule, and Lesson 20.4 adds the row to
+      // docs/accessibility.md for it.
+      role="status"
+      className="border-border bg-muted mx-auto mb-4 flex max-w-6xl items-center justify-between gap-4 rounded-md border px-4 py-2 text-sm"
+    >
+      <p>{message}</p>
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        className="focus-visible:ring-ring rounded-md px-2 py-1 underline focus-visible:ring-2 focus-visible:outline-none"
+      >
+        {labels['dismiss'] ?? 'Dismiss'}
+      </button>
+    </div>
   );
 }

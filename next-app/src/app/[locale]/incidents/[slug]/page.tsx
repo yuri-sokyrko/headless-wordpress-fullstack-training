@@ -12,6 +12,7 @@ import {
 import { fetchGraphQL, fetchGraphQLAuthed } from '@/lib/graphql/client';
 import { incidentTag, listTag } from '@/lib/graphql/tags';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
+import { alternatesForNode } from '@/lib/seo/alternates';
 import { readPreviewToken } from '@/lib/auth/cookies';
 import { breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
 import {
@@ -21,6 +22,7 @@ import {
   localeToLanguageCode,
   requireLocalisedNode,
 } from '@/lib/i18n/locale';
+import type { Locale, TranslationLink } from '@/lib/i18n/locale';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 
@@ -42,6 +44,9 @@ const PAGE_SIZE = 50;
  */
 const PRERENDER_LIMIT: number | null = 100;
 
+const hrefForIncident = (locale: Locale, node: TranslationLink): string =>
+  `/${locale}/incidents/${node.slug}`;
+
 export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string }>> {
   const params: Array<{ locale: string; slug: string }> = [];
   let queries = 0;
@@ -54,7 +59,7 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
       const data: IncidentSlugsQuery = await fetchGraphQL(
         IncidentSlugsDocument,
         { first: PAGE_SIZE, language: localeToLanguageCode(locale), after },
-        { revalidate: 3600, tags: [listTag('incident')] }
+        { revalidate: 3600, tags: [listTag('incident', locale)] }
       );
 
       queries += 1;
@@ -97,9 +102,9 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
 // so the two fetches share a cache key and React memoizes them into ONE POST /graphql.
 // Let them drift and every incident page costs two WordPress queries — Key Concept 6.
 // The values are Lesson 10.3's policy table, unchanged by this lesson.
-const cacheOptions = (slug: string) => ({
+const cacheOptions = (slug: string, locale: Locale) => ({
   revalidate: 3600,
-  tags: [incidentTag(slug), listTag('incident')],
+  tags: [incidentTag(slug, locale), listTag('incident', locale)],
 });
 
 /**
@@ -145,7 +150,7 @@ export async function generateMetadata({
 
     // The SAME options the component passes, bound to a local name so Verification
     // check 13 can replace exactly one line and measure what divergence costs.
-    const options = cacheOptions(slug);
+    const options = cacheOptions(slug, locale);
     const data = await fetchGraphQL(IncidentBySlugDocument, { slug }, options);
     const incident = data.incident;
 
@@ -153,13 +158,19 @@ export async function generateMetadata({
     // memoized null, and calls notFound() — so the reader gets a 404, not a 500.
     if (incident === null) return notFoundMetadata();
 
-    return yoastToMetadata({
+    const meta = yoastToMetadata({
       seo: incident.seo,
       title: incident.title,
       summary: describeIncident(incident),
       path: `/${locale}/incidents/${slug}`,
       ogType: 'article',
     });
+
+    return {
+      ...meta,
+      // meta.alternates FIRST, so the canonical Lesson 19.2 computed survives.
+      alternates: { ...meta.alternates, ...alternatesForNode(incident, hrefForIncident) },
+    };
   } catch {
     // Transport failure. fetchGraphQL's 'partial' policy (Lesson 10.4) means a
     // GraphQL error arrives as null data rather than a throw, so this branch is for
@@ -195,7 +206,7 @@ export default async function IncidentPage({
   // Next 16's fetch is uncached by default, so omitting the options IS the opt-out.
   const data =
     previewJwt === null
-      ? await fetchGraphQL(IncidentBySlugDocument, { slug }, cacheOptions(slug))
+      ? await fetchGraphQL(IncidentBySlugDocument, { slug }, cacheOptions(slug, locale))
       : await fetchGraphQLAuthed(
           IncidentBySlugDocument,
           { slug, asPreview: true },

@@ -649,3 +649,20 @@ would disagree with every `uri` WordPress returns. Reversal condition: Polylang 
 `I18nProvider` receives six named namespaces for the current language only, never
 `getResources(i18n)` wholesale. The ICU plugin is declined: plural rules are the same CLDR data
 without a second dependency.
+
+**hreflang.** Built by `src/lib/seo/alternates.ts`, composed onto — never folded into —
+`yoastToMetadata()`. Clusters are reciprocal and self-inclusive, with `x-default` pointing at
+the `en` URL. Entry counts: a Next-owned path emits 4 (three locales + `x-default`); a document
+emits one per locale it exists in, plus `x-default`. A locale with no translation contributes no
+entry, so no page ever advertises an alternate that is really another language.
+
+**Cache tags are locale-scoped.** Node tags infix the locale (`incident:de:incident-01-de`);
+list tags append it (`incidents:de`); term, site and menu tags carry none, because taxonomies
+are not translatable in this project and one term is shared by all three languages. The strings
+are built by `src/lib/graphql/tags.ts` and reproduced by `Blame\Core\revalidate_node_tag()` and `revalidate_list_tag()` in PHP. The PHP
+side uses `mb_strtolower()`; `strtolower()` would leave Cyrillic slugs uppercase and every
+Ukrainian invalidation would silently do nothing.
+
+**RTL.** No locale in this project is RTL. `dir` is on `<html>` and components use logical CSS
+properties, so adding one is a configuration change for layout — but not for direction-encoding
+icons, transforms, or `src/components/ui/`, which is generated.

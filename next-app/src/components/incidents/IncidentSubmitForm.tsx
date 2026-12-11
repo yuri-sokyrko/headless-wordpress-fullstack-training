@@ -322,7 +322,7 @@ export function IncidentSubmitForm({
         ) : null}
 
         <Button type="submit" variant="blame" size="xl" disabled={isPending}>
-          {isPending ? t('incidents:submit') : t('submitting')}
+          {isPending ? t('common:submitting') : t('incidents:submit')}
         </Button>
       </form>
     </Form>

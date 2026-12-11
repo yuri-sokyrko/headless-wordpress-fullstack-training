@@ -4,6 +4,7 @@ import { fetchGraphQL } from '@/lib/graphql/client';
 import { ScapegoatLeaderboardDocument } from '@/gql/graphql';
 import { listTag, taxonomyListTag } from '@/lib/graphql/tags';
 import { archiveMetadata } from '@/lib/seo/yoastToMetadata';
+import { alternatesForPath } from '@/lib/seo/alternates';
 
 export const revalidate = 600;
 export const dynamicParams = true;
@@ -15,11 +16,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
-  return archiveMetadata({
+  const meta = archiveMetadata({
     heading: 'The blame leaderboard',
     description: 'Who or what has been held responsible, ranked by incident count.',
     path: `/${locale}/scapegoats`,
   });
+
+  return {
+    ...meta,
+    alternates: { ...meta.alternates, ...alternatesForPath((target) => `/${target}/scapegoats`) },
+  };
 }
 
 export default async function ScapegoatsPage() {

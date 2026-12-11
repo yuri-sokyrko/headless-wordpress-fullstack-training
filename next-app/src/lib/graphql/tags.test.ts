@@ -141,3 +141,32 @@ describe('term, site and menu tags', () => {
     });
   });
 });
+
+describe('locale-scoped tags (Lesson 20.4)', () => {
+  it('infixes the locale on every node tag, not just incidents', () => {
+    expect(incidentTag('incident-01-de', 'de')).toBe('incident:de:incident-01-de');
+    expect(postTag('blog-01-de', 'de')).toBe('post:de:blog-01-de');
+    expect(reviewTag('review-01', 'en')).toBe('review:en:review-01');
+    expect(pageTag('hobt-de', 'de')).toBe('page:de:hobt-de');
+  });
+
+  it('appends the locale on every list tag', () => {
+    expect(listTag('incident', 'de')).toBe('incidents:de');
+    expect(listTag('post', 'uk')).toBe('posts:uk');
+    expect(listTag('page', 'de')).toBe('pages:de');
+  });
+
+  it('lowercases a Cyrillic slug, which is where PHP and JS most easily disagree', () => {
+    // strtolower() in PHP would leave this unchanged; mb_strtolower() matches.
+    expect(incidentTag('Відмова-01', 'uk')).toBe('incident:uk:відмова-01');
+  });
+
+  it('keeps term, site and menu tags locale-FREE', () => {
+    // Taxonomies are not translatable (Lesson 20.1), so one term is shared by
+    // all three languages and a term edit SHOULD invalidate all of them.
+    // `termTag` has no locale parameter, which makes the wrong thing unwritable.
+    expect(termTag('scapegoat', 'the-intern')).toBe('scapegoat:the-intern');
+    expect(siteTag()).toBe('site-settings');
+    expect(menuTag('primary')).toBe('menu:primary');
+  });
+});
