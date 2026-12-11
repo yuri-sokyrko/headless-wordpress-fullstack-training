@@ -130,6 +130,31 @@ export default [
     },
   },
 
+  // Uncoment to lint the files for translation. Blocks untranslated lines
+  // {
+  //   files: [
+  //     'src/components/layout/**/*.tsx',
+  //     'src/components/incidents/**/*.tsx',
+  //     'src/components/hobt/**/*.tsx',
+  //     'src/components/auth/**/*.tsx',
+  //   ],
+  //   rules: {
+  //     'react/jsx-no-literals': [
+  //       'error',
+  //       {
+  //         // Also catch `{'…'}`, which is the obvious way to get around the
+  //         // default rule while changing nothing about the problem.
+  //         noStrings: true,
+  //         // className, href and every other prop stay legal. Without this,
+  //         // every Tailwind class attribute in the project is an error.
+  //         ignoreProps: true,
+  //         // Punctuation and separators that are not language.
+  //         allowedStrings: [' ', '·', '—', '/', ':'],
+  //       },
+  //     ],
+  //   },
+  // },
+
   // LAST. eslint-config-prettier only DISABLES rules, so anything after it
   // could re-enable a formatting rule and start a fight with Prettier.
   prettier,

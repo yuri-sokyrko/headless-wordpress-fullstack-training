@@ -1,0 +1,43 @@
+{
+  "common": {
+    "siteName": "Blame The Tech",
+    "skipToContent": "Перейти до основного вмісту",
+    "dismiss": "Закрити"
+  },
+  "nav": {
+    "primary": "Основна навігація",
+    "openMenu": "Відкрити головне меню",
+    "closeMenu": "Закрити меню"
+  },
+  "locale": {
+    "label": "Мова",
+    "en": "English",
+    "uk": "Українська",
+    "de": "Deutsch",
+    "unavailable": "{{language}} — недоступна для цієї сторінки"
+  },
+  "home": { "title": "Blame The Tech" },
+  "incidents": {
+    "title": "Інциденти",
+    "resultCount_zero": "Немає інцидентів",
+    "resultCount_one": "{{count, number}} інцидент",
+    "resultCount_few": "{{count, number}} інциденти",
+    "resultCount_many": "{{count, number}} інцидентів",
+    "resultCount_other": "{{count, number}} інцидента",
+    "search": "Пошук інцидентів",
+    "searchTitles": "Результати",
+    "severity": "Рівень серйозності",
+    "scapegoat": "Цап-відбувайло",
+    "clear": "Очистити фільтри",
+    "clearSearch": "Очистити пошук"
+  },
+  "blog": { "title": "Блог" },
+  "reviews": { "title": "Огляди технологій", "empty": "Оглядів цією мовою поки немає." },
+  "scapegoats": { "title": "Таблиця винуватців" },
+  "hobt": {
+    "startNow": "Почати зараз",
+    "getDemo": "Замовити демонстрацію",
+    "seatsLeft_one": "Залишилося місце: {{count}}",
+    "seatsLeft_other": "Залишилося місць: {{count}}"
+  }
+}

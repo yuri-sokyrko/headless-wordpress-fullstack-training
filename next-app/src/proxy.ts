@@ -1,10 +1,17 @@
+import { createProxy } from 'next-i18next/proxy';
 import { NextResponse, type NextRequest } from 'next/server';
 
 // From jwt.ts, NOT from session.ts: this file cannot import a module carrying
 // `import 'server-only'`, because proxy is not a react-server context.
 // Lesson 15.4 §6 and Lesson 15.5 §3.
 import { AT_COOKIE, secondsUntilExpiry } from '@/lib/auth/jwt';
-import { DEFAULT_LOCALE, LOCALES } from '@/lib/i18n/locale';
+import { isLocale } from '@/lib/i18n/locale';
+import { baseI18nConfig, routing } from '@/lib/i18n/routing';
+
+// Created ONCE at module scope. Building it per request would re-normalise the
+// config on every navigation. It gets baseI18nConfig, NOT the full config: no
+// resourceLoader, so no catalogue is bundled into the proxy.
+const handleLocale = createProxy(baseI18nConfig);
 
 /** Prefixes BELOW the locale segment that require a session. A UX gate only. */
 const GUARDED: readonly string[] = ['/account', '/incidents/submit'];
@@ -20,14 +27,33 @@ function isGuarded(pathname: string, locale: string): boolean {
 
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
-  const firstSegment = pathname.split('/')[1] ?? '';
+  const locale = pathname.split('/')[1] ?? '';
 
-  // ── 1. LOCALE NORMALISATION — unchanged from Lesson 09.5 ──────────
-  if (!LOCALES.some((locale) => locale === firstSegment)) {
-    const url = request.nextUrl.clone();
-    url.pathname = `/${DEFAULT_LOCALE}${pathname === '/' ? '' : pathname}`;
+  // ── 1. LOCALE ─────────────────────────────────────────────────────────
+  // No locale prefix: redirect to the DEFAULT locale, always. createProxy() would
+  // negotiate here from the cookie and Accept-Language, and it has no option to
+  // stop — so it is never asked. The URL is the only source of truth (Key
+  // Concept 8): `/` has one answer, a CDN can hold it, and Lesson 12.3's
+  // `/` → `/en` assertion is a fact about the app and not about the test runner.
+  // nextUrl.clone() keeps the query string; the default status is 307.
+  if (!isLocale(locale)) {
+    const target = request.nextUrl.clone();
+    target.pathname = `/${routing.defaultLocale}${pathname === '/' ? '' : pathname}`;
 
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(target);
+  }
+
+  // Prefixed: createProxy() sets the language header for getT() and keeps the
+  // NEXT_LOCALE cookie current.
+  const response = handleLocale(request);
+
+  // A redirect carries a Location header. Honour it and return IMMEDIATELY: the
+  // gate must not run against an un-prefixed path, because isGuarded() slices
+  // `locale.length + 1` characters and would slice the wrong ones. The gate runs
+  // on the next hop, against the resolved path. (createProxy() redirects a
+  // region variant such as `/en-GB/…` to `/en/…`.)
+  if (response.headers.has('location')) {
+    return response;
   }
 
   const token = request.cookies.get(AT_COOKIE)?.value ?? '';
@@ -49,22 +75,23 @@ export function proxy(request: NextRequest): NextResponse {
   }
 
   // ── 3. THE GATE ───────────────────────────────────────────────────
-  if (!isGuarded(pathname, firstSegment)) {
-    return NextResponse.next();
+  if (!isGuarded(pathname, locale)) {
+    // createProxy()'s OWN response, not NextResponse.next(): it carries the
+    // request headers getT() reads and the NEXT_LOCALE cookie, and throwing it
+    // away produces a locale that resolves inconsistently with no error.
+    return response;
   }
 
   if (token === '') {
     const login = request.nextUrl.clone();
-    login.pathname = `/${firstSegment}/login`;
-    // FROZEN SHAPE. Module 16's Starting State asserts
-    // `307 http://localhost:3000/en/login?next=/en/account` — unescaped.
+    login.pathname = `/${locale}/login`;
+    // FROZEN SHAPE — Module 16's Starting State asserts the unescaped form.
     login.search = `?next=${pathname}`;
 
     return NextResponse.redirect(login);
   }
 
   // ── 4. NO SHARED CACHE FOR AN AUTHENTICATED RESPONSE ──────────────
-  const response = NextResponse.next();
   response.headers.set('Cache-Control', 'private, no-store');
 
   return response;

@@ -3,6 +3,7 @@
 // holds no state at all. In this lesson the state lives in the harness App,
 // which is uncomfortable by design — Lesson 08.5 pays that discomfort off.
 import type { ChangeEvent } from 'react';
+import { useT } from 'next-i18next/client';
 
 import type { SeverityLevel } from '@/types/content';
 import { SEVERITY_LABEL, isSeverityLevel } from '@/types/content';
@@ -64,11 +65,13 @@ export function IncidentFilters({
     onScapegoatChange(event.target.value);
   }
 
+  const { t } = useT('incidents');
+
   return (
     <div className="incidentfilters">
-      <label htmlFor="filter-severity">Severity</label>
+      <label htmlFor="filter-severity">{t('severity')}</label>
       <select id="filter-severity" value={severity} onChange={handleSeverity}>
-        <option value="all">All severities</option>
+        <option value="all">{t('allSeverity')}</option>
         {SEVERITY_OPTIONS.map((slug) => (
           <option key={slug} value={slug}>
             {SEVERITY_LABEL[slug]}
@@ -76,7 +79,7 @@ export function IncidentFilters({
         ))}
       </select>
 
-      <label htmlFor="filter-scapegoat">Blamed on</label>
+      <label htmlFor="filter-scapegoat">{t('blamed')}</label>
       <select id="filter-scapegoat" value={scapegoat} onChange={handleScapegoat}>
         <option value="all">Anyone</option>
         {SCAPEGOAT_TERMS.map((term) => (
@@ -89,7 +92,7 @@ export function IncidentFilters({
       {/* type="button" is not optional. The HTML default is "submit", and this
           component ends up inside a <form> in Module 16. */}
       <button type="button" onClick={onClear}>
-        Clear filters
+        {t('clear')}
       </button>
     </div>
   );

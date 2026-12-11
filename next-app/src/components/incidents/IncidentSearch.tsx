@@ -3,6 +3,7 @@
 // filters, further up the tree. The only thing it owns is a ref to its own input.
 import { useRef } from 'react';
 import type { ChangeEvent } from 'react';
+import { useT } from 'next-i18next/client';
 
 // `value` and `onChange`, matching the names the DOM element uses. Lesson 09.2's
 // client island renders this component and passes exactly these two.
@@ -12,6 +13,8 @@ type IncidentSearchProps = {
 };
 
 export function IncidentSearch({ value, onChange }: IncidentSearchProps) {
+  const { t } = useT('incidents');
+
   // A DOM node, not a displayed value. `null` until React commits the element.
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -30,7 +33,7 @@ export function IncidentSearch({ value, onChange }: IncidentSearchProps) {
 
   return (
     <div className="incident-search">
-      <label htmlFor="incident-search">Search titles</label>
+      <label htmlFor="incident-search">{t('searchTitles')}</label>
       <input
         id="incident-search"
         ref={inputRef}
@@ -40,7 +43,7 @@ export function IncidentSearch({ value, onChange }: IncidentSearchProps) {
         placeholder="regex, certificate, cron"
       />
       <button type="button" onClick={handleClear} disabled={value === ''}>
-        Clear search
+        {t('clearSearch')}
       </button>
     </div>
   );

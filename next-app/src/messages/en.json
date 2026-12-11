@@ -1,0 +1,51 @@
+{
+  "common": {
+    "siteName": "Blame The Tech",
+    "skipToContent": "Skip to main content",
+    "dismiss": "Dismiss",
+    "submit": "Submit",
+    "submitting": "Submitting..."
+  },
+  "nav": {
+    "primary": "Primary",
+    "openMenu": "Open main menu",
+    "closeMenu": "Close menu",
+    "menu": "Menu",
+    "socialsTitle": "Social"
+  },
+  "locale": {
+    "label": "Language",
+    "en": "English",
+    "uk": "Українська",
+    "de": "Deutsch",
+    "unavailable": "{{language}} — not available for this page"
+  },
+  "home": { "title": "Blame The Tech" },
+  "incidents": {
+    "title": "Incidents",
+    "notFound": "No such incident.",
+    "empty": "No incidents match these filters. Somebody, somewhere, is relieved.",
+    "resultCount_zero": "No incidents match these filters",
+    "resultCount_one": "{{count, number}} incident found",
+    "resultCount_other": "{{count, number}} incidents found",
+    "search": "Search incidents",
+    "searchTitles": "Search title",
+    "severity": "Severity",
+    "allSeverity": "All Severities",
+    "blamed": "Blamed",
+    "scapegoat": "Scapegoat",
+    "clear": "Clear filters",
+    "clearSearch": "Clear search",
+    "submit": "Submit For Review"
+  },
+  "blog": { "title": "Blog" },
+  "reviews": { "title": "Tech Reviews", "empty": "No reviews in this language yet." },
+  "scapegoats": { "title": "The Blame Leaderboard" },
+  "hobt": {
+    "startNow": "Start Now",
+    "getDemo": "Get Demo",
+    "bookDemo": "Book a Demo",
+    "seatsLeft_one": "{{count}} seat left",
+    "seatsLeft_other": "{{count}} seats left"
+  }
+}

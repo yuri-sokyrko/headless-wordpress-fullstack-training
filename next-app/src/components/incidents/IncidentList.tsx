@@ -2,6 +2,7 @@
 // The `incidents` prop stays : the DATA is genuinely the caller's business, and //not-a-cache-tag: comment
 // Lesson 09.3 swaps that one prop from fixtures to a live WPGraphQL query.
 import type { IncidentCardFieldsFragment } from '@/gql/graphql';
+import { useT } from 'next-i18next/client';
 
 import { IncidentCard } from './IncidentCard';
 import { useIncidentFilters } from './IncidentFilterProvider';
@@ -32,6 +33,7 @@ export function matchesFilters(
 }
 
 export function IncidentList({ incidents }: IncidentListProps) {
+  const { t } = useT('incidents');
   const { severity, scapegoat, query } = useIncidentFilters();
 
   // The debounce lives HERE, in the component that pays for the work, rather
@@ -46,12 +48,12 @@ export function IncidentList({ incidents }: IncidentListProps) {
   );
 
   if (incidents.length === 0) {
-    return <p>No incidents on the board. Somebody, somewhere is relieved.</p>;
+    return <p>{t('empty')}</p>;
   }
 
   return (
     <>
-      <p>{`${visible.length} of ${incidents.length} incidents`}</p>
+      <p aria-live="polite">{t('resultCount', { count: visible.length })}</p>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:gap-6">
         {visible.map((incident) => (
           <li key={incident.slug}>

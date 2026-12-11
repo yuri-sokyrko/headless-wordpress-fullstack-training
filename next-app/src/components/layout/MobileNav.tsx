@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Menu } from 'lucide-react';
 import { useState } from 'react';
+import { useT } from 'next-i18next/client';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -11,6 +12,8 @@ import type { NavItem } from './nav';
 
 export function MobileNav({ items }: { readonly items: readonly NavItem[] }) {
   const [open, setOpen] = useState(false);
+
+  const { t } = useT('nav');
 
   {
     /* asChild so this renders ONE <button>, not a button inside a button. */
@@ -25,7 +28,7 @@ export function MobileNav({ items }: { readonly items: readonly NavItem[] }) {
           {/* An icon-only button with no accessible name announces as "button".
             Lesson 11.4 turns this span into <VisuallyHidden>; `sr-only` is the
             same clip-rect rule. */}
-          <VisuallyHidden>Open main menu</VisuallyHidden>
+          <VisuallyHidden>{t('openMenu')}</VisuallyHidden>
         </Button>
       </SheetTrigger>
 
@@ -33,7 +36,7 @@ export function MobileNav({ items }: { readonly items: readonly NavItem[] }) {
         <SheetHeader>
           {/* Radix requires an accessible title on dialog content and warns in the
               console without one. Do not "fix" that warning by deleting the check. */}
-          <SheetTitle>Menu</SheetTitle>
+          <SheetTitle>{t('menu')}</SheetTitle>
         </SheetHeader>
 
         <nav aria-label="Mobile" className="mt-4 px-2">

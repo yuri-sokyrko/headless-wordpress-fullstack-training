@@ -8,21 +8,24 @@
 import { notFound, redirect } from 'next/navigation';
 
 import { toLocalePath } from '@/components/layout/nav';
+import { routing, type Locale } from '@/lib/i18n/routing';
 
-/**
- * The three course locales, in switcher order. Lesson 20.3's `routing.ts` takes
- * over as the single source of this list and this file imports it from there —
- * for one lesson, it lives here, because next-intl is not installed yet.
- */
-export const LOCALES = ['en', 'uk', 'de'] as const;
-
-export type Locale = (typeof LOCALES)[number];
-
-export const DEFAULT_LOCALE: Locale = 'en';
+export const LOCALES = routing.locales;
+export const DEFAULT_LOCALE = routing.defaultLocale;
+export type { Locale };
 
 /** A route param is a string until something checks it. */
 export function isLocale(value: string): value is Locale {
-  return (LOCALES as readonly string[]).includes(value);
+  return (routing.locales as readonly string[]).includes(value);
+}
+
+/**
+ * Text direction per locale. All three current locales are `ltr`, so this looks
+ * like ceremony — and it is the difference between "add Arabic" being a
+ * configuration change and being a rewrite. Lesson 20.4 §7 argues it.
+ */
+export function dirOf(locale: Locale): 'ltr' | 'rtl' {
+  return locale === 'en' || locale === 'uk' || locale === 'de' ? 'ltr' : 'rtl';
 }
 
 /**

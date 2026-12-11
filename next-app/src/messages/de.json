@@ -1,0 +1,44 @@
+{
+  "common": {
+    "siteName": "Blame The Tech",
+    "skipToContent": "Zum Hauptinhalt springen",
+    "dismiss": "Schließen"
+  },
+  "nav": {
+    "primary": "Primär",
+    "openMenu": "Hauptmenü öffnen",
+    "closeMenu": "Menü schließen"
+  },
+  "locale": {
+    "label": "Sprache",
+    "en": "English",
+    "uk": "Українська",
+    "de": "Deutsch",
+    "unavailable": "{{language}} — für diese Seite nicht verfügbar"
+  },
+  "home": { "title": "Blame The Tech" },
+  "incidents": {
+    "title": "Vorfälle",
+    "notFound": "Kein solcher Vorfall.",
+    "empty": "Keine Vorfälle entsprechen diesen Filtern. Jemand irgendwo ist erleichtert.",
+    "resultCount_zero": "Keine Vorfälle entsprechen diesen Filtern",
+    "resultCount_one": "{{count, number}} Vorfall gefunden",
+    "resultCount_other": "{{count, number}} Vorfälle gefunden",
+    "search": "Vorfälle suchen",
+    "severity": "Schweregrad",
+    "scapegoat": "Sündenbock",
+    "clear": "Filter zurücksetzen"
+  },
+  "blog": { "title": "Blog" },
+  "reviews": {
+    "title": "Tech-Rezensionen",
+    "empty": "In dieser Sprache sind noch keine Rezensionen verfügbar."
+  },
+  "scapegoats": { "title": "Die Blame-Bestenliste" },
+  "hobt": {
+    "startNow": "Jetzt starten",
+    "getDemo": "Demo erhalten",
+    "seatsLeft_one": "{{count}} Platz frei",
+    "seatsLeft_other": "{{count}} Plätze frei"
+  }
+}

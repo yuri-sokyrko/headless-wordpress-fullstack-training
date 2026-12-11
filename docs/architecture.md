@@ -637,3 +637,15 @@ project) taxonomy terms have no language.
 No `hreflang` alternate is ever advertised for a locale in which a document does not exist.
 
 wp-graphql-polylang version installed: **v3.9.2**.
+
+next-i18next 16 (App Router API): the locale is **always** in the path, and the URL is the only
+source of truth for it. The package's proxy negotiates a language from the cookie and
+`Accept-Language` and cannot be told not to, so `proxy.ts` redirects every un-prefixed path to
+`/en` itself and hands only prefixed paths to `createProxy()`. `NEXT_LOCALE` records a choice and
+nothing routes on it. `getT()` reads the `[locale]` root param, so pages stay static —
+`localeParamName` must match the folder name. `pathnames` (localised route segments) is
+**declined** — free Polylang cannot translate a CPT rewrite slug, so a localised Next segment
+would disagree with every `uri` WordPress returns. Reversal condition: Polylang Pro.
+`I18nProvider` receives six named namespaces for the current language only, never
+`getResources(i18n)` wholesale. The ICU plugin is declined: plural rules are the same CLDR data
+without a second dependency.

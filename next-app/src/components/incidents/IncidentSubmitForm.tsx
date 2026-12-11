@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useT } from 'next-i18next/client';
 
 import { submitIncident, type IncidentFormState } from '@/actions/incidents';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,7 @@ export function IncidentSubmitForm({
   readonly severities: readonly TermOption[];
   readonly reporterDisplayName: string;
 }) {
+  const { t } = useT(['common', 'incidents']);
   const [state, formAction, isPending] = useActionState(submitIncident, INITIAL);
 
   const form = useForm<IncidentInput>({
@@ -320,7 +322,7 @@ export function IncidentSubmitForm({
         ) : null}
 
         <Button type="submit" variant="blame" size="xl" disabled={isPending}>
-          {isPending ? 'Submitting...' : 'Submit for review'}
+          {isPending ? t('incidents:submit') : t('submitting')}
         </Button>
       </form>
     </Form>

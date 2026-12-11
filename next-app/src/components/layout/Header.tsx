@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { getT } from '@/lib/i18n/server';
+import { routing, type Locale } from '@/lib/i18n/routing';
 
 import { PrimaryMenuDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
@@ -9,6 +11,7 @@ import { NavLink } from './NavLink';
 import { toNavTree } from './nav';
 
 import { SessionMenu } from './SessionMenu';
+import { LocaleSwitcher } from './LocaleSwitcher';
 
 // NO 'use client' in this file. It fetches, so it must be a Server Component —
 // and because it is, NavLink and MobileNav are the only client code in the shell.
@@ -21,6 +24,7 @@ export async function Header({
   // Step 4). The header does not re-fetch it: one owner per document per render.
   readonly siteTitle: string;
 }) {
+  const { t } = await getT('locale');
   const data = await fetchGraphQL(
     PrimaryMenuDocument,
     // `PrimaryMenu` takes no variables, so `undefined` is passed positionally to
@@ -31,6 +35,15 @@ export async function Header({
     // the hour is the fallback for when the webhook does not fire.
     { revalidate: 3600, tags: [menuTag('primary')] }
   );
+
+  const labels = Object.fromEntries(routing.locales.map((l) => [l, t(l)])) as Record<
+    Locale,
+    string
+  >;
+
+  const unavailableLabel = Object.fromEntries(
+    routing.locales.map((l) => [l, t('unavailable', { language: t(l) })])
+  ) as Record<Locale, string>;
 
   const items = toNavTree(data.menuItems?.nodes ?? [], locale);
 
@@ -56,6 +69,14 @@ export async function Header({
             ))}
           </ul>
         </nav>
+
+        <div className="ml-auto">
+          <LocaleSwitcher
+            labels={labels}
+            groupLabel={t('label')}
+            unavailableLabel={unavailableLabel}
+          />
+        </div>
 
         <SessionMenu locale={locale} />
 

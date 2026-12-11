@@ -1,8 +1,10 @@
 import { SiteChromeDocument } from '@/gql/graphql';
 import { fetchGraphQL } from '@/lib/graphql/client';
 import { siteTag } from '@/lib/graphql/tags';
+import { getT } from '@/lib/i18n/server';
 
 export async function Footer() {
+  const { t } = await getT(['nav', 'common']);
   const data = await fetchGraphQL(SiteChromeDocument, {}, { revalidate: 3600, tags: [siteTag()] });
 
   const settings = data.siteSettings?.siteChrome;
@@ -20,7 +22,7 @@ export async function Footer() {
         ) : null}
 
         {social.length > 0 ? (
-          <nav aria-label="Social" className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+          <nav aria-label={t('socialsTitle')} className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
             {social.map((link) =>
               link?.url != null && link.url !== '' ? (
                 <a
@@ -39,7 +41,7 @@ export async function Footer() {
           </nav>
         ) : null}
 
-        <p className="mt-6">{data.generalSettings?.title ?? 'Blame The Tech'}</p>
+        <p className="mt-6">{data.generalSettings?.title ?? t('siteName')}</p>
       </div>
     </footer>
   );

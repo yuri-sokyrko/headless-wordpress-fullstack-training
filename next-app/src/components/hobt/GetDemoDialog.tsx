@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from 'next-i18next/client';
+
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -31,18 +33,20 @@ export function GetDemoDialog({
   readonly locale: string;
   readonly demoBookingUrl: string | null;
 }) {
+  const { t } = useT('hobt');
+
   return (
     <Dialog>
       <DialogTrigger asChild>
         {/* asChild, so this is ONE <button>, not a button inside a button
             (Lesson 11.2 Key Concept 7). */}
         <Button variant="outline" size="xl">
-          Get Demo
+          {t('getDemo')}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Book a demo</DialogTitle>
+          <DialogTitle>{t('bookDemo')}</DialogTitle>
           <DialogDescription>
             Four fields. We do not store your IP address, only keyed hash of it.
           </DialogDescription>
