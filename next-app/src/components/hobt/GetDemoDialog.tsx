@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useT } from 'next-i18next/client';
 
 import { Button } from '@/components/ui/button';
@@ -11,8 +12,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { LeadForm } from '@/components/hobt/LeadForm';
 import type { LEAD_SOURCES } from '@/lib/validation/schemas';
+
+const LeadForm = dynamic(() => import('@/components/hobt/LeadForm').then((m) => m.LeadForm), {
+  ssr: false,
+  loading: () => <div className="min-h-136" aria-hidden="true" />,
+});
 
 /**
  * Radix Dialog from Lesson 11.2 gives the six behaviours a hand-rolled modal

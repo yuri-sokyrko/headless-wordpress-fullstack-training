@@ -29,7 +29,7 @@ Everything is inlined in the lessons. Go to
 | 18     | `src/app/api/revalidate/route.ts`, per-route rendering config, `src/app/api/auth/session/route.ts` + `SessionMenu` (the session read moves out of the root layout so routes can be static again)            |
 | 19     | `generateMetadata` on every route, `src/lib/seo/yoastToMetadata.ts`, `app/sitemap.ts`, `app/robots.ts`, `opengraph-image.tsx`                                                                               |
 | 20     | `src/lib/i18n/{routing,request,navigation}.ts`, `src/messages/{en,uk,de}.json`, `LocaleSwitcher`                                                                                                            |
-| 21     | `lighthouserc.json`, `src/app/api/vitals/route.ts`, `src/components/layout/WebVitals.tsx`, `scripts/check-bundle-budget.mjs`, `next/font`, bundle-analyzer wiring nested inside `withNextIntl`              |
+| 21     | `lighthouserc.json`, `src/app/api/vitals/route.ts`, `src/components/layout/WebVitals.tsx`, `scripts/check-bundle-budget.mjs`, `next/font`, `next analyze` script              |
 | 22     | Accessibility fixes across `src/components/`, the severity-badge ink tokens and `--ring` in `src/app/[locale]/globals.css`, `FormErrorSummary`, `RouteFocus.tsx`, `e2e/a11y.spec.ts` and the `a11y` project |
 | 23     | `tests/mocks/handlers.ts`, component tests, the full `e2e/` suite, `.mcp.json`                                                                                                                              |
 | 24     | `next.config.ts` security headers and the CSP in `proxy.ts`, `src/lib/logger.ts`, `instrumentation.ts`, `vercel.json`, `scripts/check-patch-coverage.mjs`                                                   |

@@ -30,7 +30,8 @@
     "test:watch": "vitest --watch",
     "test:coverage": "vitest run --coverage",
     "e2e:reset": "cd ../wordpress-headless && test \"$(head -1 ../fixtures/seeded.sql)\" = \"$(docker compose run --rm -T wpcli wp blame fixture status | tr -d '\\r')\" || { echo 'fixtures/seeded.sql is stale — re-export it (Lesson 12.4 Step 5)'; exit 1; } && docker compose run --rm -T wpcli wp blame fixture load < ../fixtures/seeded.sql && { curl -sf -o /dev/null http://127.0.0.1:3000/en || echo 'cache warm skipped: nothing on :3000'; }",
-    "lint:tags": "node scripts/check-tag-literals.mjs"
+    "lint:tags": "node scripts/check-tag-literals.mjs",
+    "analyze": "next analyze"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -73,7 +74,7 @@
     "i18next": "^27.2.11",
     "isomorphic-dompurify": "^4.6.0",
     "lucide-react": "^1.54.0",
-    "next": "^16.3.6",
+    "next": "^16.5.3",
     "next-i18next": "^16.5.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
