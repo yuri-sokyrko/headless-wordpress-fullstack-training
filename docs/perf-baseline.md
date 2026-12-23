@@ -217,3 +217,63 @@ and rebuilt. `src/components/incidents/` contains no `useMemo`, `useCallback` or
 the rest of Playwright, because `E2E_MODE=1` reloads the WordPress fixture database. Vitest has
 one failing file, `IncidentList.test.ts` (`next-i18next` imports `next/navigation` without an
 extension), which fails identically without this lesson's changes.
+
+## Budgets and the ratchet (Lesson 21.4)
+
+Enforced by `next-app/lighthouserc.json` and `next-app/scripts/check-bundle-budget.mjs`.
+Tool of record: **`lhci`**, because it is the one CI runs. DevTools medians are recorded in the
+Lesson 21.1 section and will not match.
+
+| Threshold                     | Value         | Enforced by                              | Blocks merge | Last raised | Reason                                  |
+| ----------------------------- | ------------- | ---------------------------------------- | ------------ | ----------- | --------------------------------------- |
+| First Load JS per route       | ≤ 180 kB gzip | `check-bundle-budget.mjs`                | yes          | **\_\_**    | initial                                 |
+| First Load JS delta vs `main` | ≤ +10 kB gzip | `check-bundle-budget.mjs`                | yes          | **\_\_**    | initial                                 |
+| LCP                           | ≤ 2500 ms     | `lighthouserc.json`                      | yes          | **\_\_**    | Google "good"                           |
+| CLS                           | ≤ 0.10        | `lighthouserc.json`                      | yes          | **\_\_**    | Google "good"                           |
+| TBT                           | ≤ 200 ms      | `lighthouserc.json`                      | yes          | **\_\_**    | lab proxy for INP                       |
+| Lighthouse performance        | ≥ 0.90        | `lighthouserc.json`                      | yes          | **\_\_**    | module README; Lesson 24.5 restates it  |
+| INP                           | ≤ 200 ms      | **nothing.** Monitored via `/api/vitals` | no           | —           | field-only; not assertable in a lab run |
+
+Accessibility ≥ 0.95 and SEO ≥ 0.95 are collected by this config and asserted by Lessons 22.4
+and 24.5.
+
+### The ratchet procedure
+
+1. **Who** — anyone. A threshold is not owned by a person.
+2. **In what kind of pull request** — a dedicated one, whose only content is the new number, the
+   table row above, and the reason. Not bundled with a feature.
+3. **What evidence it must contain** — the measurement that motivated it (three runs, median,
+   device preset and tool version), the number before and after, and one sentence on why the
+   site is allowed to be that much heavier or slower.
+4. **Direction** — down is a celebration and needs the same PR shape, because a threshold set
+   below what the site does is a gate that is red on arrival. Key Concept 3.
+5. **Cadence** — when a measurement justifies it, not on a schedule. A calendar-driven ratchet
+   produces numbers nobody measured.
+
+### Shipping past a budget, on purpose
+
+Raise the threshold **in the same pull request**, in the table above, with the reason. That is
+the only route.
+
+Explicitly not on the list: `continue-on-error: true`, commenting the step out, deleting a URL
+from `lighthouserc.json`, or editing `CEILING_KB` without touching this table. Each of those
+produces a check that is green when it fails, and nobody reads the log of a green step.
+
+### Proven to fail
+
+| Regression                              | Caught by                                                  | Caught by type-check / lint / unit tests |
+| --------------------------------------- | ---------------------------------------------------------- | ---------------------------------------- |
+| `'use client'` on `blocks/RichText.tsx` | `check-bundle-budget.mjs`, +**\_\_** kB on **\_\_** routes | no                                       |
+| `sizes` removed from `CoreImage`        | `lighthouserc.json`, `categories:performance` **\_\_**     | no                                       |
+
+### Known gaps
+
+- The baseline JSON is as fresh as the last time somebody ran `--write-baseline` on `main`. A
+  stale baseline can hide a regression. Mitigation is a `main` job that regenerates and fails on
+  drift — Lesson 24.4.
+- The parser reads terminal output that Next has never promised to keep stable. It fails loudly
+  rather than silently, which converts a breakage into a red check instead of a false green.
+- No third-party byte budget. There is one third-party script (Lesson 21.3 §7), so
+  `collect.settings.budgets` is named and not built.
+- `lhci` runs against `localhost`, so TTFB is unrealistically good. The public-origin reading is
+  Module 24.

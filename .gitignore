@@ -19,6 +19,7 @@ next-env.d.ts
 *.tsbuildinfo
 .vercel/
 .turbo/
+next-app/.lighthouseci/
 
 # --- Test output --------------------------------------------------------------
 coverage/
