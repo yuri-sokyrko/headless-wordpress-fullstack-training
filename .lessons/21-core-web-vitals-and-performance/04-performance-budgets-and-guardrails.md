@@ -222,7 +222,7 @@ rather than print a figure people budgeted against, Next now prints none.
 That leaves a course-shaped hole, because "no number" is not an answer to "did this pull request
 add 40 kB". Three ways to fill it:
 
-| | Parse the printed table | Sum `.next/app-build-manifest.json` yourself | Lighthouse `total-byte-weight` |
+| | Parse the printed table | Sum `.next/diagnostics/route-bundle-stats.json` yourself | Lighthouse `total-byte-weight` |
 |---|---|---|---|
 | Works on Next 16 | ❌ the columns are gone | ✅ | ✅ |
 | Breaks when | the table format changes | the manifest format changes | never — it is a Lighthouse audit |
@@ -242,7 +242,7 @@ when you cannot measure.** That is the whole difference between a guardrail and 
 
 | Situation | A decoration does | A guardrail does |
 |---|---|---|
-| The manifest is missing | `routes.size === 0`, no failures found, exit 0 | exit 1 with "no `.next/app-build-manifest.json` — did the build run?" |
+| The manifest is missing | `routes.size === 0`, no failures found, exit 0 | exit 1 with "no `diagnostics/route-bundle-stats.json` — did the build run?" |
 | The manifest has a shape it did not have | reads `undefined`, sums to 0 kB, passes | exit 1, naming the key it expected |
 | A chunk the manifest lists is not on disk | skips it, under-reports | exit 1, naming the file |
 | A route in the baseline vanished | ignores it | exit 1 — if you deleted the route, regenerate the baseline in the same pull request |
@@ -408,6 +408,9 @@ the five decisions in it are recorded here instead:
 ```bash
 # next-app
 cd next-app
+# `lhci` on npm is an UNRELATED placeholder package. Without @lhci/cli installed,
+# `npx lhci` downloads it and prints a greeting instead of running Lighthouse.
+npm install --save-dev --save-exact @lhci/cli@0.18.0
 npm run build
 npx lhci autorun --config=lighthouserc.json
 # Expected: 18 runs (six URLs x three), then an assertion summary. `lhci` runs
@@ -438,14 +441,15 @@ print a per-route table on success.
 ```js
 #!/usr/bin/env node
 // next-app/scripts/check-bundle-budget.mjs
-// Enforces two First Load JS budgets, computed from the build manifests:
+// Enforces two First Load JS budgets, computed from the build diagnostics:
 //   1. an absolute ceiling per route
 //   2. a delta against the committed baseline, which represents `main`
 //
 // Next 16 removed the `Size` and `First Load JS` columns from `next build`
 // output, so there is no table left to parse. The numbers still exist — they
-// are the chunk lists in `.next/app-build-manifest.json` plus the shared root
-// chunks in `.next/build-manifest.json` — and this script gzips them itself.
+// are the per-route chunk lists in `.next/diagnostics/route-bundle-stats.json`
+// (Turbopack, the Next 16 default, does not write `app-build-manifest.json` at
+// all) — and this script gzips them itself.
 // Key Concept 6 is the argument for doing it this way and the honest cost.
 //
 // Usage:
@@ -527,51 +531,42 @@ function gzippedBytes(dist, file) {
 /**
  * Build the per-route table.
  *
- * `app-build-manifest.json` keys are file-convention paths — `/[locale]/page`,
- * `/[locale]/incidents/[slug]/page`, `/api/vitals/route`. The `/page` suffix is
- * stripped to get the URL shape a human recognises; `/route` entries are route
- * handlers, which ship no page bundle and do not belong in a table about page
- * weight.
+ * `route-bundle-stats.json` is an array of `{ route, firstLoadChunkPaths }`. The
+ * route is already URL-shaped (`/[locale]/incidents/[slug]`) and the chunk list
+ * already includes the shared root chunks, so nothing is stitched together here.
+ * Chunk paths are relative to the project root (`.next/static/chunks/x.js`), not
+ * to the dist directory.
  */
 function computeRoutes(dist) {
-  const app = readManifest(dist, 'app-build-manifest.json');
-  const build = readManifest(dist, 'build-manifest.json');
+  const stats = readManifest(dist, 'diagnostics/route-bundle-stats.json');
+  const root = dirname(dist);
 
-  if (typeof app.pages !== 'object' || app.pages === null) {
-    die('app-build-manifest.json has no `pages` object. The manifest format changed.');
-  }
-
-  // Every route pays for these before it pays for anything of its own.
-  const shared = Array.isArray(build.rootMainFiles) ? build.rootMainFiles : [];
-
-  if (shared.length === 0) {
-    die('build-manifest.json has no `rootMainFiles`. The manifest format changed.');
+  if (!Array.isArray(stats)) {
+    die('route-bundle-stats.json is not an array. The diagnostics format changed.');
   }
 
   const routes = new Map();
 
-  for (const [key, chunks] of Object.entries(app.pages)) {
-    if (key.endsWith('/route')) continue;
-    if (!Array.isArray(chunks)) die(`app-build-manifest.json: ${key} is not an array of chunks`);
+  for (const entry of stats) {
+    if (typeof entry?.route !== 'string' || !Array.isArray(entry.firstLoadChunkPaths)) {
+      die('route-bundle-stats.json has an entry without `route` or `firstLoadChunkPaths`.');
+    }
 
-    const route = key.replace(/\/page$/u, '') || '/';
-
-    // A Set, because a chunk shared between the route and the root must be
-    // paid for once. Double-counting here is exactly the "quietly wrong
-    // number" Key Concept 6 warns about.
-    const files = new Set([...shared, ...chunks].filter((f) => f.endsWith('.js')));
+    // A Set, because a chunk must be paid for once. Double-counting here is
+    // exactly the "quietly wrong number" Key Concept 6 warns about.
+    const files = new Set(entry.firstLoadChunkPaths.filter((f) => f.endsWith('.js')));
 
     let bytes = 0;
 
-    for (const file of files) bytes += gzippedBytes(dist, file);
+    for (const file of files) bytes += gzippedBytes(root, file);
 
-    routes.set(route, bytes / 1024);
+    routes.set(entry.route, bytes / 1024);
   }
 
   if (routes.size === 0) {
     die(
-      'the manifests parsed but produced ZERO routes.\n' +
-        '  Either the build produced no app routes, or the key shape changed.'
+      'route-bundle-stats.json parsed but produced ZERO routes.\n' +
+        '  Either the build produced no app routes, or the format changed.'
     );
   }
 
@@ -666,8 +661,9 @@ if (failures.length > 0) {
 console.log('\nall routes within budget');
 ```
 
-> **The manifests are not a public API either, and that is the deal you accepted in Key Concept
-> 6.** `app-build-manifest.json` and `build-manifest.json` are internal build artifacts; Next may
+> **The diagnostics file is not a public API either, and that is the deal you accepted in Key
+> Concept 6.** `diagnostics/route-bundle-stats.json` is an internal build artifact (Turbopack never
+> writes the older `app-build-manifest.json`); Next may
 > reshape them in a minor. Every path in this script that cannot find what it expects exits `1`
 > naming the key or the file, so a format change presents as a red check with a readable message
 > rather than a green check on a 0 kB route table. That is the property being bought, and it is
@@ -696,7 +692,7 @@ next person to distrust the budget has somewhere to look.
 - [ ] Running it with no baseline present exits **1** with a message naming `--write-baseline`,
       not a stack trace.
 - [ ] Running it against an empty directory (`--dist /tmp/nope`) exits **1** naming
-      `app-build-manifest.json`, not a stack trace.
+      `route-bundle-stats.json`, not a stack trace.
 - [ ] `docs/perf-baseline.md` records the analyzer reconciliation and its date.
 
 ### Step 4: Record `main`'s numbers
@@ -1051,28 +1047,26 @@ echo "exit=$?"
 #     launders "we did not measure" into "we measured and it was fine".
 node scripts/check-bundle-budget.mjs --dist /tmp/btt-no-such-dist
 echo "exit=$?"
-# Expected: exit=1, naming app-build-manifest.json, not a stack trace
+# Expected: exit=1, naming route-bundle-stats.json, not a stack trace
 
-# 11. NEGATIVE — a manifest with the right NAME and the wrong SHAPE also fails.
+# 11. NEGATIVE — a file with the right NAME and the wrong SHAPE also fails.
 #     This is the sneakier format change: the file survives, the key does not.
-mkdir -p /tmp/btt-bad-dist
-printf '{"notPages":{}}\n' > /tmp/btt-bad-dist/app-build-manifest.json
-printf '{"rootMainFiles":["static/chunks/x.js"]}\n' > /tmp/btt-bad-dist/build-manifest.json
+mkdir -p /tmp/btt-bad-dist/diagnostics
+printf '{"notAnArray":{}}\n' > /tmp/btt-bad-dist/diagnostics/route-bundle-stats.json
 node scripts/check-bundle-budget.mjs --dist /tmp/btt-bad-dist
 echo "exit=$?"
-# Expected: exit=1, naming the missing `pages` object. A script that summed
-#           `undefined` to 0 kB and passed would be the worst outcome here.
+# Expected: exit=1, naming the non-array. A script that summed `undefined` to
+#           0 kB and passed would be the worst outcome here.
 
-# 12. NEGATIVE — a chunk the manifest promises and the disk does not have fails
+# 12. NEGATIVE — a chunk the stats file promises and the disk does not have fails
 #     rather than under-reporting.
-printf '{"pages":{"/[locale]/page":["static/chunks/ghost.js"]}}\n' \
-  > /tmp/btt-bad-dist/app-build-manifest.json
+printf '[{"route":"/[locale]","firstLoadChunkPaths":["static/chunks/ghost.js"]}]\n' \
+  > /tmp/btt-bad-dist/diagnostics/route-bundle-stats.json
 node scripts/check-bundle-budget.mjs --dist /tmp/btt-bad-dist
 echo "exit=$?"
-# Expected: exit=1, naming the first file it could not read — the shared chunk
-#           from build-manifest.json, since that is checked before the route's
-#           own. Note there is no synthetic "over the ceiling" case any more: the
-#           ceiling is computed from real bytes, so faking it means faking a build.
+# Expected: exit=1, naming ghost.js. Note there is no synthetic "over the
+#           ceiling" case any more: the ceiling is computed from real bytes, so
+#           faking it means faking a build.
 rm -rf /tmp/btt-bad-dist
 
 # 13. NEGATIVE — nothing this lesson wrote can be bypassed silently
