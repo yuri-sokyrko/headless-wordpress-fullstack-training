@@ -1,15 +1,3 @@
-'use client';
-// THE ONLY 'use client' in src/components/blocks/, and Verification asserts the
-// count is exactly one. The directive marks a BOUNDARY, not a file: ui/button.tsx
-// has no directive of its own and is compiled into the client graph because this
-// file imports it. Key Concept 6 — which is also why this renders ONE Button and
-// not a whole band: the smallest thing below the boundary is the cheapest
-// boundary.
-//
-// There is no onClick yet. Lesson 16.3 turns this into a Dialog trigger backed by
-// a validated Server Action, and `leadSource` becomes the value it submits. The
-// directive lands here now so the boundary is visible and the attribute
-// serialisation is proved rather than assumed.
 import Link from 'next/link';
 
 import type { BlockComponentProps } from '@/components/blocks/registry';

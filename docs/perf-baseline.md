@@ -64,3 +64,156 @@ no session identifier — enforced by a Zod enum, not by discipline.
 - Beacons are lost when a browser is killed without firing `pagehide` — which biases the sample
   away from the slowest sessions.
 - `/en/incidents` is `dynamic`, so its TTFB is not comparable with the five cached routes.
+
+## JavaScript weight and INP (Lesson 21.3)
+
+Measured: **2026-12-23** · Next **16.5.3** (installed) · `next analyze` (Turbopack) ·
+Lighthouse **13.9.1** / Chrome **159.0.0.0** · `npm run build && next start`, Mobile preset, default
+Lighthouse throttling · **3 runs per route, median** (the `/en/hobt` static-import variant: 5 runs).
+Before = HEAD of this lesson; after = this lesson's changes.
+
+**How First Load JS is computed here.** Next 16 no longer prints the column. Figure = gzip
+(level 9) of every JS chunk listed in `.next/diagnostics/route-bundle-stats.json`
+(`firstLoadChunkPaths`) for the route, summed. Lesson 21.4 replaces this ad-hoc computation with
+`scripts/check-bundle-budget.mjs`.
+
+| Route                        | First Load JS before | after    | TBT before | TBT after |
+| ---------------------------- | -------------------- | -------- | ---------- | --------- |
+| `/[locale]`                  | 195.7 kB             | 195.7 kB | 1.5 ms     | 0 ms      |
+| `/[locale]/incidents`        | 199.1 kB             | 199.1 kB | 1 ms       | 5 ms      |
+| `/[locale]/incidents/[slug]` | 201.6 kB             | 201.4 kB | 0.5 ms     | 0.5 ms    |
+| `/[locale]/reviews/[slug]`   | 201.6 kB             | 201.4 kB | 2 ms       | 2.5 ms    |
+| `/[locale]/blog/[slug]`      | 201.6 kB             | 201.4 kB | 3 ms       | 2.5 ms    |
+| `/[locale]/hobt`             | 206.8 kB             | 205.2 kB | 1.5 ms     | 1.5 ms    |
+
+Every TBT value is under 10 ms in every run, so none of the differences is a real change; the
+Lighthouse resolution at this scale is a few ms. `/en/incidents` read 1 → 5 ms in runs where LCP
+was also slower (3.4 s against 0.76 s), which points at machine load rather than at the code.
+LCP and CLS were not the subject of this lesson, but all three "after" runs of `/en/incidents`
+and two of `/en` showed LCP ≈ 3.4 s (and CLS 0.23 on `/en`), while the third `/en` run showed
+0.76 s and 0 — bimodal, and the same shape as `/en/blog/blog-01` in the "before" set (3.4 s).
+Treat it as unresolved run-to-run variance in Lesson 21.2's numbers, not an effect of this lesson.
+
+**The after column is Lesson 21.4's budget — and every route is already over it.** Absolute
+ceiling 180 kB gzip per route, delta ≤ +10 kB against `main`. The lowest route is 195.7 kB, the
+highest 205.2 kB. Lesson 21.4 therefore opens with a decision (raise the ceiling with a stated
+reason, or cut weight), not with a config file.
+
+### What the treemap says (`next analyze`)
+
+Each route's first load is 13–15 chunks, and **about 190 kB of it is identical on every route**.
+Route-specific chunks are small: `/hobt` 32 kB raw (the lead form and Turnstile loader),
+`/incidents` 10 kB raw.
+
+| Route                                 | Largest box not chosen                                                  | Uncompressed | Gzip    |
+| ------------------------------------- | ----------------------------------------------------------------------- | ------------ | ------- |
+| every route                           | `react-dom` chunk (expected, not a finding)                             | 233.6 kB     | 73.2 kB |
+| every route                           | Next's client runtime / router chunk                                    | 139.2 kB     | 37.7 kB |
+| 16 of 17 routes                       | **`i18next` + `react-i18next`, from `I18nProvider` in the root layout** | 69.8 kB      | 23.1 kB |
+| 16 of 17 routes                       | Radix + `web-vitals` chunk (`ui/` primitives and `WebVitals.tsx`)       | 35.1 kB      | 12.3 kB |
+| `/incidents/submit`, `/register` only | `zod` + Turnstile chunk; correctly absent from the six budgeted routes  | 99.5 kB      | 27.7 kB |
+
+- `lucide-react` is a small box (it shares the 33.7 kB Radix chunk), as Key Concept 4 predicts.
+- The box worth a conversation is **i18next at 23 kB gzip on every route**. It exists because
+  `MobileNav` (`useT('nav')`) and the incident islands are client components. Dropping it means
+  giving those components their strings as props, which is a Lesson 20.3 redesign, so it is
+  recorded here and not done.
+- **Reconciliation with the analyzer.** `next analyze` reports the whole client graph of a route,
+  including lazily loaded code: `/[locale]` is 1,024 kB raw / 510 kB compressed there, against
+  631.6 kB raw / 195.7 kB gzip as First Load JS. Use the analyzer for _what is in the bundle_
+  and the manifest figure for the budget.
+
+### Client-component inventory
+
+**23** `'use client'` files at the end of Module 20 (the lesson text said 21; `ui/label.tsx`
+and `lib/i18n/navigation.ts` are two more); **22** after this lesson.
+
+| File                                   | Interaction that justifies it                                  | Dragged into the client graph                   | Decision                    |
+| -------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- | --------------------------- |
+| `app/[locale]/error.tsx`               | error boundary; `reset` on `onClick`, `useEffect`              | nothing                                         | keep (client-only by React) |
+| `app/global-error.tsx`                 | root error boundary, client-only by React                      | nothing                                         | keep                        |
+| `auth/AuthForm.tsx`                    | `useActionState` for the login Server Action                   | `Button`, `actions/auth`                        | keep                        |
+| `auth/RegisterForm.tsx`                | `useActionState` + `react-hook-form` field state               | `zod` schemas, `form`, `input`                  | keep                        |
+| `blocks/HobtCta.tsx`                   | **none** — no hooks, no handlers; `Button asChild` over `Link` | `Button`                                        | **delete** (done)           |
+| `hobt/GetDemoDialog.tsx`               | Radix `Dialog` open state, `useT`                              | `dialog`, `LeadForm`                            | keep                        |
+| `hobt/LeadForm.tsx`                    | `useActionState`, `useRef`, Turnstile `next/script` callback   | Turnstile loader, `input`, `label`              | keep                        |
+| `incidents/IncidentBrowser.tsx`        | `useIncidentFilters`, filter wiring                            | `IncidentList`, `IncidentCard`, `Card`, `Badge` | keep (push-down declined)   |
+| `incidents/IncidentFilterProvider.tsx` | `useState` + context for the three filter values               | nothing                                         | keep                        |
+| `incidents/IncidentFilters.tsx`        | `onChange`/`onClick`, `useT('incidents')`                      | `select`                                        | keep                        |
+| `incidents/IncidentSearch.tsx`         | controlled input, `useRef` focus move, clear `onClick`         | nothing                                         | keep                        |
+| `incidents/IncidentSubmitForm.tsx`     | `useActionState`, `react-hook-form`, `onValueChange`, `useT`   | `form`, `select`, `zod` schemas                 | keep (one route only)       |
+| `layout/LocaleSwitcher.tsx`            | `useState`, `onClick`, `useEffect` outside-click, `useLocale`  | `lucide`, `i18n/navigation`                     | keep                        |
+| `layout/MobileNav.tsx`                 | `useState` open state, `onOpenChange`, `useT('nav')`           | `sheet`, `lucide`                               | keep                        |
+| `layout/NavLink.tsx`                   | `usePathname` for the active link                              | nothing                                         | keep                        |
+| `layout/SessionMenu.tsx`               | `useEffect` + `fetch('/api/auth/session')`, logout action      | `Button`, `actions/auth`                        | keep                        |
+| `layout/WebVitals.tsx`                 | `useReportWebVitals`, `usePathname`, `useRef`                  | `web-vitals` reporter                           | keep                        |
+| `ui/dialog.tsx`                        | Radix dialog primitive                                         | `@radix-ui/react-dialog`, `lucide`              | keep                        |
+| `ui/form.tsx`                          | `useFormContext`, `useContext`, `useId`                        | `react-hook-form`, `label`                      | keep                        |
+| `ui/label.tsx`                         | Radix label is a Client Component                              | `@radix-ui/react-label`                         | keep                        |
+| `ui/select.tsx`                        | Radix select                                                   | `@radix-ui/react-select`, `lucide`              | keep                        |
+| `ui/sheet.tsx`                         | Radix dialog primitive                                         | `@radix-ui/react-dialog`, `lucide`              | keep                        |
+| `lib/i18n/navigation.ts`               | `useLocale`/`useRouter`/`usePathName` wrappers                 | `next/navigation`                               | keep                        |
+
+### Changed
+
+| Change                                                        | Effect                                                                                                     | Measured                                                                                                         |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `@next/bundle-analyzer` → `next analyze`                      | Turbopack-compatible; no env flag, no `next.config.ts` wrapper; needs Next ≥ 16.5                          | n/a                                                                                                              |
+| `CLIENT_NAMESPACES` trimmed to `common, nav, incidents, hobt` | `auth` and `incidentForm` removed: no client `useT` calls them and neither exists in `src/messages/*.json` | −12 bytes of HTML per route (`/en`: 61,873 → 61,861)                                                             |
+| `'use client'` deleted from `blocks/HobtCta.tsx`              | `src/components/blocks/` is entirely server-rendered                                                       | −0.2 kB gzip on `/blog/[slug]`, `/incidents/[slug]`, `/reviews/[slug]`, `/hobt`; nothing on `/` and `/incidents` |
+| `next/dynamic` on `LeadForm` in `GetDemoDialog`: **reverted** | the lesson's own revert rule fired (below)                                                                 | −1.4 kB gzip on `/hobt`; TBT 1.5 ms either way                                                                   |
+
+`next/dynamic` A/B on `/en/hobt` (otherwise identical build): dynamic 206.6 kB, TBT 1.0 ms
+(3 runs: 1.5, 1, 0.5); static import 205.2 kB, TBT 1.5 ms (5 runs: 1.5, 1, 1.5, 2, 0.5). Neither
+TBT is distinguishable from noise, and the dynamic version is larger because of the extra chunk
+loader. The step says to revert when TBT does not improve, so it is reverted: `LeadForm` is
+imported statically and the codebase has no `next/dynamic` import. Reversal condition: a form
+heavy enough to cost visible TBT at 4× CPU, such as a rich-text editor.
+
+**i18n payload.** The `I18nProvider` resources on `/en/hobt` were 980 bytes of JSON before the
+change — `common` 144 B, `nav` 121 B, `incidents` 557 B, `hobt` 158 B and `auth` 2 B (an empty
+`{}`) — and four namespaces after. The lesson's check (six names, `locale` absent) is not
+directly usable: a `grep` for `\"locale\"` also matches the route segment and every `locale`
+prop in the flight data, and `incidentForm` never appears because `src/lib/i18n/config.ts`
+declares it as `incidentFrom` (typo), so it was never loaded. Left alone: `incidentForm` has no
+catalogue entry or consumer, so nothing is lost.
+
+### Filter profiling (Step 8)
+
+`/en/incidents` in Chromium, **4× CPU throttle**, typing `dns cac` (7 keystrokes, 120 ms apart),
+3 runs, long-task and Event Timing observers:
+
+| List size                              | Long tasks (> 50 ms) | Slowest keystroke event |
+| -------------------------------------- | -------------------- | ----------------------- |
+| 12 cards (`first: 12`)                 | 0                    | 40–48 ms                |
+| 40 cards (`first: 55`, all that exist) | 0                    | 40 ms                   |
+
+The seeded corpus yields **40** cards, not the 55 the lesson cites. The slowest event is the same
+at both sizes, so the cost is the input event itself, not the filter. `first: 12` was restored
+and rebuilt. `src/components/incidents/` contains no `useMemo`, `useCallback` or `React.memo`.
+
+### Measured and declined
+
+| Candidate                                                   | Why not                                                                                                | What would change it                                                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMemo` on the incident filter chain                      | 12 and 40 items behind a 250 ms debounce; 0 long tasks at 4× CPU, slowest event 40 ms at both sizes    | per-item `Intl` construction, or a list ~100× longer                                                                                                                                                 |
+| `useMemo` on the provider `value`                           | it changes exactly when its own state changes                                                          | a provider holding state its consumers do not all depend on                                                                                                                                          |
+| `React.memo` on `IncidentCard`                              | props change on every keystroke that matters                                                           | a card whose props are stable across filter changes                                                                                                                                                  |
+| Pushing `IncidentCard` to the server via pre-rendered nodes | the island still needs the records to filter on, so markup would be added, not substituted             | **1.7 kB gzip** of card code (`IncidentCard` 0.7 + `Card` 0.4 + `Badge` 0.6, minified) against **~1.2 kB gzip / 15.5 kB raw** of markup for 12 cards, growing linearly — a wash at 12, a loss at 500 |
+| `next/dynamic` on `LeadForm`                                | A/B: no TBT win, +1.4 kB gzip (reverted)                                                               | a much heavier form                                                                                                                                                                                  |
+| An analytics script                                         | there is none; adding one to demonstrate `lazyOnload` is the regression this module prevents           | a real requirement, at `lazyOnload`, with a TBT delta in its PR                                                                                                                                      |
+| Dropping `i18next` from the root layout                     | 23 kB gzip on every route, but `MobileNav` and the incident islands would need props instead of `useT` | Lesson 21.4 forcing the ceiling decision                                                                                                                                                             |
+| The `web-vitals` attribution build (Lesson 21.1 Task §3)    | not measured: nothing yet consumes element-level attribution                                           | an LCP regression whose element you cannot identify                                                                                                                                                  |
+
+### Third-party scripts
+
+| Script                                          | Loaded by         | Strategy           | Justification                                       |
+| ----------------------------------------------- | ----------------- | ------------------ | --------------------------------------------------- |
+| `challenges.cloudflare.com/turnstile/v0/api.js` | `LeadForm` (16.3) | `afterInteractive` | gates the submit button; not needed for first paint |
+
+### Verification run
+
+`npm run type-check` and `npm run lint` pass; Playwright `smoke.spec.ts` passes 16/16. Not run:
+the rest of Playwright, because `E2E_MODE=1` reloads the WordPress fixture database. Vitest has
+one failing file, `IncidentList.test.ts` (`next-i18next` imports `next/navigation` without an
+extension), which fails identically without this lesson's changes.

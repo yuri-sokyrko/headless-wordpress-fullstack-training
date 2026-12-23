@@ -286,7 +286,8 @@ state, an event handler, a ref or a browser API.
 
 Everything else is a Server Component, including every `ui/` primitive above that is not in
 this list. Lesson 11.3 adds `layout/NavLink.tsx` and `layout/MobileNav.tsx`; nothing after
-that should join the list in this module.
+that should join the list in this module. The full, current inventory (23 files at the end of
+Module 20, 22 after Lesson 21.3) is in `docs/perf-baseline.md`.
 
 ## The two JavaScript toolchains (Lesson 13.1)
 

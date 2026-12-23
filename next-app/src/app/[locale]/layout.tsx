@@ -74,9 +74,11 @@ export function generateStaticParams(): Array<{ locale: string }> {
 /**
  * The namespaces client islands genuinely use. NOT every namespace: `home`,
  * `blog`, `reviews`, `scapegoats` and `locale` only ever render on the server.
+ * `auth` and `incidentForm` are absent too: no client component calls `useT` with either,
+ * and neither has a catalogue entry in `src/messages/*.json`.
  * Key Concept 7; Lesson 21.3 measures it.
  */
-const CLIENT_NAMESPACES = ['common', 'nav', 'incidents', 'incidentForm', 'hobt', 'auth'];
+const CLIENT_NAMESPACES = ['common', 'nav', 'incidents', 'hobt'];
 
 export default async function LocaleLayout({
   children,
