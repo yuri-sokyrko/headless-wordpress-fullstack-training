@@ -234,7 +234,7 @@ stating: **you are now computing the number, so you own its definition.** "First
 means *the gzipped size of the union of the JavaScript chunks the manifest lists for that route,
 plus the shared root chunks every route loads*. That is what Next used to print, computed the way
 Next used to compute it, but nothing enforces the agreement any more — so Step 3 reconciles it
-once against `@next/bundle-analyzer` and writes the reconciliation into
+once against `next analyze` and writes the reconciliation into
 `docs/perf-baseline.md`. A budget nobody can reconcile with something is a budget nobody trusts.
 
 The other half of the lesson is unchanged, and it is the half that matters more: **fail loudly
@@ -678,9 +678,8 @@ prove your definition against something independent before you budget against it
 
 ```bash
 # next-app
-npm install --save-dev @next/bundle-analyzer
-ANALYZE=true npm run build
-# Opens a treemap per bundle. Compare the analyzer's gzip total for one route
+npm run analyze
+# Serves an interactive treemap (Turbopack-native `next analyze`). Compare the analyzer's gzip total for one route
 # with this script's figure for the same route.
 ```
 

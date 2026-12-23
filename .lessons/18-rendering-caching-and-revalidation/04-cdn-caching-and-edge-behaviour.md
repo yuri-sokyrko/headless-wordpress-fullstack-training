@@ -376,7 +376,7 @@ This file is edited by six lessons and none of them may reformat another's work.
 | `experimental.serverActions.allowedOrigins` | 15.5 |
 | **`async headers()`** | **this lesson creates it.** Lesson 24.2 appends security headers to the same function |
 | `trailingSlash`, `async redirects()` | 19.4 |
-| the bundle-analyzer wrapper | 21.3 |
+| the `analyze` script | 21.3 |
 
 So the Task shows an **anchored fragment** and not a whole file. The file already holds the other
 keys; adding yours means adding one property to the object, not retyping it. Lesson 19.4 is adding
