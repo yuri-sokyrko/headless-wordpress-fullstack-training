@@ -48,7 +48,7 @@ cd next-app && npm run build
   do with the data once you have it
 - **LCP and CLS mechanics** — image priority and sizing, `next/font` and `font-display`, reserved
   space, and the third-party embed that shifts your layout 400 ms in
-- **JavaScript weight** — `@next/bundle-analyzer`, a real client-component audit, `next/dynamic`,
+- **JavaScript weight** — `next analyze`, a real client-component audit, `next/dynamic`,
   `next/script` strategies, and why hydration cost is not the same as bundle size
 - **INP and long tasks** — what blocks the main thread on a mostly-static site, and why the
   incident filter is the honest suspect
@@ -61,7 +61,7 @@ cd next-app && npm run build
   sessions, with no PII in the payload
 - `docs/perf-baseline.md` — committed, dated, per-route numbers before any optimisation, so every
   later claim is checkable
-- `@next/bundle-analyzer` wired behind an env flag, and a client-component inventory with a
+- `next analyze` as an `analyze` script, and a client-component inventory with a
   justification per `'use client'`
 - Concrete fixes: hero image strategy, `next/font` with correct subsets for Cyrillic, reserved
   space for every dynamic region, `next/script` strategies for analytics and Turnstile
@@ -78,7 +78,7 @@ recorded in the repository, and a regression fails a check instead of being disc
 |---|---|---|---|
 | 1 | [Measuring Core Web Vitals](01-measuring-core-web-vitals.md) | Lighthouse, PageSpeed Insights, `web-vitals` | `/api/vitals`, `docs/perf-baseline.md` |
 | 2 | [Fixing LCP & CLS](02-fixing-lcp-and-cls.md) | `next/font`, `priority`, `sizes`, aspect ratios | A fast hero and a stable layout |
-| 3 | [JavaScript Weight & INP](03-javascript-weight-and-inp.md) | `@next/bundle-analyzer`, `next/dynamic`, `next/script` | A smaller client bundle and a shorter TBT |
+| 3 | [JavaScript Weight & INP](03-javascript-weight-and-inp.md) | `next analyze`, `next/dynamic`, `next/script` | A smaller client bundle and a shorter TBT |
 | 4 | [Performance Budgets & Guardrails](04-performance-budgets-and-guardrails.md) | Lighthouse CI, bundle budgets | `lighthouserc.json` and a PR-blocking budget |
 
 ## The Budgets

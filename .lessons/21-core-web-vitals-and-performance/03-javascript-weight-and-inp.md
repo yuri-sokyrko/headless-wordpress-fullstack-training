@@ -2,7 +2,7 @@
 title: 'JavaScript Weight & INP'
 module: 21
 lesson: 3
-teaches: [bundle-analyzer, client-component-audit, next-dynamic, next-script, hydration-cost, long-tasks, inp]
+teaches: [next-analyze, client-component-audit, next-dynamic, next-script, hydration-cost, long-tasks, inp]
 produces: ['next-app/next.config.ts', 'docs/perf-baseline.md']
 requires: [21.1, 08.4, 20.3]
 ---
@@ -24,7 +24,7 @@ a barrel `index.ts` that re-exports forty icons, or the whole translation catalo
 20.3, and you have shipped all of it. So you audit: list every `'use client'` file, name the
 interactive thing that justifies it, and for each one either push the boundary downward — make
 the interactive leaf a client component and leave its parent on the server — or delete the
-directive. `@next/bundle-analyzer` turns that audit from opinion into a treemap. Then
+directive. `next analyze` turns that audit from opinion into a treemap. Then
 `next/dynamic` for the genuinely heavy and genuinely deferred (the "Get Demo" dialog body, not
 its trigger button), `next/script` with a chosen strategy for every third party, and a look at
 long tasks in a real profile to find what is actually delaying INP — on this site, the incident
@@ -32,7 +32,7 @@ filter re-rendering its rendered page of results synchronously is the honest sus
 
 By the end of this lesson you will have:
 
-- `@next/bundle-analyzer` wired into `next.config.ts` behind an env flag, with treemaps for the
+- `next analyze` wired into `next.config.ts` behind an env flag, with treemaps for the
   six key routes saved alongside the baseline
 - A client-component inventory — every `'use client'` file, the interaction that justifies it, the
   ones you deleted — and at least one boundary pushed downward so a parent returns to the server
@@ -137,7 +137,7 @@ result in `next/dynamic`. That defers the cost; it does not remove it. Key Conce
 
 ### 3. Reading a treemap is the actual skill
 
-`@next/bundle-analyzer` renders every chunk as nested rectangles sized by bytes. The instinct is
+`next analyze` renders every chunk as nested rectangles sized by bytes. The instinct is
 to look for the biggest box. The **skill** is to look for the biggest box **you did not choose**.
 
 | Box | Verdict |
@@ -333,67 +333,30 @@ namespace to the array "just in case". The measurement is what notices.
 
 ## Task
 
-### Step 1: Wire the analyzer, nested and not replacing
+### Step 1: Add the analyzer script
+
+`next analyze` is a webpack plugin and does not work with Turbopack builds, which are
+Next 16's default. Next ships its own Turbopack-native analyzer instead: `next analyze` (stable
+from Next 16.5; `next experimental-analyze` before that). There is no package to install and
+**nothing to add to `next.config.ts`** — the file six lessons share stays exactly as it is.
 
 ```bash
 # next-app
 cd next-app
-npm install --save-dev @next/bundle-analyzer
-npx license-checker --production --summary | head -20
-# Expected: no GPL or AGPL. @next/bundle-analyzer is MIT, like Next itself, and
-#           it is a devDependency so it never reaches a production install —
-#           but check rather than assume, because this is the habit that keeps a
-#           copyleft dependency out of a proprietary module.
-```
-
-Two anchored additions to a file six lessons share. It already holds `reactStrictMode` and
-`images.remotePatterns` (09.1), `formats` / `qualities` / `minimumCacheTTL` (14.5),
-`experimental.serverActions.allowedOrigins` (15.5), `async headers()` (18.4), `trailingSlash` and
-`async redirects()` (19.4). **None of them changes**, and the `nextConfig` object is not retyped.
-
-```ts
-// next-app/next.config.ts — the import and the factory call, added near the top
-// The package's default export is a FACTORY: you call it with options and it
-// returns the wrapper. Imported under a short name so the wrapper below is the
-// only identifier that reads like one.
-import bundleAnalyzer from '@next/bundle-analyzer';
-
-// The flag comes from the invoking shell and NEVER from an env file — appendix
-// 04 §9 records the rule and gives E2E_MODE the same treatment. A build switch
-// in .env.local is a build switch somebody forgets is on.
-// openAnalyzer: false so `npm run analyze` does not hijack your browser; the
-// three reports land in .next/analyze/, which .gitignore already covers.
-const withBundleAnalyzer = bundleAnalyzer({
-  enabled: process.env.ANALYZE === 'true',
-  openAnalyzer: false,
-});
-```
-
-```ts
-// next-app/next.config.ts — the export line. The analyzer simply wraps the config.
-export default withBundleAnalyzer(nextConfig);
-```
-
-No i18n plugin sits in this file (Lesson 20.3 configures `next-i18next` in `src/lib/i18n/`), so
-there is no wrapper order to get right: the analyzer is the only wrapper, and it wraps
-`nextConfig` directly.
-
-```bash
-# next-app
-npm pkg set "scripts.analyze=ANALYZE=true next build"
+npm pkg set "scripts.analyze=next analyze"
 npm run type-check
 ```
 
-`npm run analyze` is the form [appendix 07](../appendix/07-command-reference.md) §4 names;
-`ANALYZE=true npm run build` is the form [appendix 04](../appendix/04-env-reference.md) §9 names.
-Same thing, both work. Neither works in Windows `cmd`, and the repo targets macOS and Linux —
-`.nvmrc` and `nvm use` say so already.
+`npm run analyze` compiles the production bundle graph and serves an interactive treemap. It does
+**not** produce an application build, so it never touches `.next/` build output and there is no
+env flag to forget. To write the analysis to disk without starting the server, use
+`next analyze --output`; the files land in `.next/diagnostics/analyze`, which `.gitignore`
+already covers. `next analyze --help` lists the rest (`--port`, `--no-mangling`, `--snapshot`).
 
 **Verify §1:**
 
-- [ ] `grep -c 'withBundleAnalyzer' next.config.ts` returns `2` — the factory call and the export.
-- [ ] `npm run build` with no `ANALYZE` produces **no** `.next/analyze/`. A flag on by default is
-      not a flag. `npm run analyze` produces all three reports.
+- [ ] `npm run analyze -- --output` exits 0 and writes `.next/diagnostics/analyze/`.
+- [ ] `grep -c 'bundle-analyzer' next.config.ts package.json` returns `0` in both files.
 - [ ] `npm run type-check` is clean. If TypeScript rejects the default import, `tsconfig.json`
       needs `esModuleInterop` — it has had it since Lesson 07.3, so a failure means something else
       changed it.
@@ -696,7 +659,7 @@ Three memoisation decisions, all recorded, none applied:
 <!-- docs/perf-baseline.md — append -->
 ## JavaScript weight and INP (Lesson 21.3)
 
-Measured: ______  ·  `npm run analyze`, `@next/bundle-analyzer` ______  ·  three Lighthouse runs
+Measured: ______  ·  `npm run analyze`, `next analyze` ______  ·  three Lighthouse runs
 per route, median, same device preset and throttling as Lesson 21.1.
 
 | Route | First Load JS before | after | TBT before | TBT after |
@@ -723,7 +686,7 @@ ______ `'use client'` files at the end of Module 20; ______ after this lesson.
 
 | Change | Effect | Measured |
 |---|---|---|
-| `@next/bundle-analyzer`, wrapping `nextConfig` | `npm run analyze` | n/a — devDependency, MIT |
+| `next analyze`, wrapping `nextConfig` | `npm run analyze` | n/a — devDependency, MIT |
 | `I18nProvider` namespaces measured, not changed | six namespaces reach the browser, `locale` is not one; Lesson 20.3's Key Concept 7 holds | ______ bytes of flight payload per route |
 | `'use client'` deleted from `blocks/HobtCta.tsx` | `src/components/blocks/` is now entirely server-rendered | ______ kB on content routes |
 | `next/dynamic` on `LeadForm` inside `GetDemoDialog` | one fewer form hydrating on `/hobt`; bytes unchanged, because `#lead` mounts the same chunk eagerly | ______ ms TBT |
@@ -806,35 +769,18 @@ grep -c 'allowedOrigins' next.config.ts
 curl -s http://localhost:3000/de/incidents | grep -c 'Vorf\|Incidents'
 # Expected: 1 or more — a translated heading rendered.
 
-# 5. NEGATIVE — ANALYZE is in no env file. It is a shell-only flag, the same
-#    discipline appendix 04 §3.1 gives E2E_MODE.
-grep -rn 'ANALYZE' .env* 2>/dev/null | wc -l
-# Expected: 0
-grep -c 'process.env.ANALYZE' next.config.ts
-# Expected: 1 — read once, in the factory call, and nowhere else
+# 5. NEGATIVE — no webpack analyzer wiring is left behind
+grep -c 'bundle-analyzer\|process.env.ANALYZE' next.config.ts package.json
+# Expected: 0 for each file
 
-# 6. NEGATIVE — the analyzer is OFF by default. A flag that is on by default is
-#    not a flag, and three HTML reports per build is a slow build for nobody.
-rm -rf .next/analyze
-npm run build > /dev/null 2>&1
-test -d .next/analyze && echo 'WRONG — analyzer ran without ANALYZE' || echo ok
-# Expected: ok
-
-# 7. And ON when asked, writing three reports that git ignores
-npm run analyze > /dev/null 2>&1
-ls .next/analyze/
-# Expected: client.html  edge.html  nodejs.html
-cd .. && git check-ignore -v next-app/.next/analyze/client.html && cd next-app
+# 6. The Turbopack analyzer runs and writes its output
+npm run analyze -- --output > /dev/null 2>&1
+ls .next/diagnostics/analyze/ | head -3
+# Expected: analysis files listed
+cd .. && git check-ignore -v next-app/.next/diagnostics/analyze && cd next-app
 # Expected: a rule from the root .gitignore naming `.next/`
 
-# 8. NEGATIVE — the analyzer is a devDependency and never a production install
-grep -c '"@next/bundle-analyzer"' package.json
-# Expected: 1
-node -e "const p=require('./package.json'); process.exit(p.devDependencies?.['@next/bundle-analyzer']?0:1)"
-# Expected: exit 0. A non-zero exit means it is in `dependencies`, which ships
-#           a build tool to production.
-
-# 9. The i18n payload is six namespaces, not seven
+# 7. The i18n payload is six namespaces, not seven
 curl -s http://localhost:3000/en/hobt \
   | grep -o '\\"\(nav\|locale\|incidents\|incidentForm\|hobt\|auth\|common\)\\"' | sort -u | wc -l
 # Expected: 6 — Lesson 20.3 Key Concept 7's number, now also the code's number
@@ -967,7 +913,7 @@ request to a page that calls `t()` — which is why check 4 renders a German pag
 
 ## Learn More
 
-- [`@next/bundle-analyzer`](https://www.npmjs.com/package/@next/bundle-analyzer) — the options
+- [`next analyze`](https://nextjs.org/docs/app/guides/package-bundling) — the options
   used in Task §1, including `enabled` and `openAnalyzer`, and the three reports it emits
 - [Next.js — Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
   — the boundary model in Key Concept 2, in the framework's own words, including the

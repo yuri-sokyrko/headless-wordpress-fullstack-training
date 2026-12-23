@@ -217,7 +217,7 @@ Next /api/revalidate  →  1. timestamp within ±300s   (replay guard)
 | 18 | `/api/revalidate`, per-route rendering config (`tags.ts` itself lands in Lesson 10.3) |
 | 19 | `generateMetadata`, `src/lib/seo/`, `app/sitemap.ts`, `app/robots.ts`, `opengraph-image.tsx` |
 | 20 | `src/lib/i18n/`, `src/messages/{en,uk,de}.json`, the locale switcher |
-| 21 | `lighthouserc.json`, `/api/vitals`, bundle-analyzer config |
+| 21 | `lighthouserc.json`, `/api/vitals`, `analyze` script |
 | 22 | Accessibility fixes across components, `a11y.spec.ts` |
 | 23 | `tests/mocks/` MSW handlers, component tests, the full E2E suite, `.mcp.json` |
 | 24 | `next.config.ts` security headers, Sentry, `.github/workflows/*` |
@@ -244,7 +244,7 @@ Next /api/revalidate  →  1. timestamp within ±300s   (replay guard)
 | Caching | ISR, cache tags, HMAC revalidation webhooks | 18 |
 | SEO | Yoast, Next Metadata API, JSON-LD | 19 |
 | i18n | Polylang + next-i18next | 20 |
-| Performance | Lighthouse CI, `web-vitals`, `@next/bundle-analyzer` | 21 |
+| Performance | Lighthouse CI, `web-vitals`, `next analyze` | 21 |
 | Accessibility | axe-core, `@axe-core/playwright`, WCAG 2.2 AA | 22 |
 | Testing (JS) | Vitest, React Testing Library, MSW v2, Playwright | 12, 23 |
 | Testing (PHP) | Pest, Brain Monkey, `wp-phpunit` | 23 |
