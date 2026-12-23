@@ -1,0 +1,25 @@
+{
+  "recordedAt": "2026-12-23",
+  "note": "Regenerate on `main` only, in a PR of its own. See docs/perf-baseline.md.",
+  "ceilingKb": 180,
+  "deltaKb": 10,
+  "routes": {
+    "/_not-found": 134.5,
+    "/[locale]": 191.1,
+    "/[locale]/[...slug]": 196.6,
+    "/[locale]/account": 191.1,
+    "/[locale]/blog": 191.1,
+    "/[locale]/blog/[slug]": 196.6,
+    "/[locale]/hobt": 200.3,
+    "/[locale]/incidents": 194.4,
+    "/[locale]/incidents/[slug]": 196.6,
+    "/[locale]/incidents/submit": 239.6,
+    "/[locale]/login": 192,
+    "/[locale]/register": 219.7,
+    "/[locale]/reviews": 191.1,
+    "/[locale]/reviews/[slug]": 196.6,
+    "/[locale]/scapegoats": 191.1,
+    "/[locale]/scapegoats/[slug]": 191.1,
+    "/[locale]/verify": 192
+  }
+}
