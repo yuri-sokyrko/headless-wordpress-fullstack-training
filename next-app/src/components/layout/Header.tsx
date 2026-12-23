@@ -78,7 +78,9 @@ export async function Header({
           />
         </div>
 
-        <SessionMenu locale={locale} />
+        <div className="ml-4 flex h-8 w-36 shrink-0 items-center justify-end overflow-hidden">
+          <SessionMenu locale={locale} />
+        </div>
 
         <div className="ml-auto md:hidden">
           <MobileNav items={items} />

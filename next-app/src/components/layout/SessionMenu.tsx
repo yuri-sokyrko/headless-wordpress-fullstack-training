@@ -68,12 +68,12 @@ export function SessionMenu({ locale }: { readonly locale: string }) {
   return (
     // min-w RESERVES the space. Without it the header reflows when the fetch
     // lands, which Module 21 measures as CLS and Module 22 audits.
-    <div className="ml-4 flex min-w-36 items-center justify-end gap-2">
+    <div className="flex h-full w-full items-center justify-end gap-2">
       {session === null ? (
         <span aria-hidden="true" className="h-8 w-full" />
       ) : session.isLoggedIn ? (
         <>
-          <span className="text-muted-foreground hidden text-sm sm:inline">
+          <span className="text-muted-foreground hidden truncate text-sm sm:inline">
             {session.displayName}
           </span>
           {/* Still a plain <form> posting to the Server Action from Lesson

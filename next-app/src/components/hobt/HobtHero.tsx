@@ -78,7 +78,8 @@ export function HobtHero({
           width={heroImage.mediaDetails.width}
           height={heroImage.mediaDetails.height}
           priority
-          sizes="(min-width: 1024px) 1024px, 100vw"
+          fetchPriority="high"
+          sizes="(min-width: 1152px) 1120px, (min-width: 1024px) calc(100vw - 2rem), 100vw"
           className="mt-10 h-auto w-full rounded-lg"
         />
       ) : null}

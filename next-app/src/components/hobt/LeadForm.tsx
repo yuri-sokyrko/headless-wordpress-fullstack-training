@@ -138,7 +138,7 @@ export function LeadForm({
             cf-turnstile-response, so the form field name is fixed by Cloudflare.
             We copy it to `turnstileToken`, which is the name leadSchema knows. */}
         <div
-          className="cf-turnstile"
+          className="cf-turnstile min-h-16.25 w-75 max-w-full"
           data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
           data-response-field-name="turnstileToken"
           data-theme="auto"

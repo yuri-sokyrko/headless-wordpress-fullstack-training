@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import { Suspense, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { I18nProvider } from 'next-i18next/client';
+import { Inter } from 'next/font/google';
 
 import { dirOf, isLocale } from '@/lib/i18n/locale';
 // import { routing } from '@/lib/i18n/routing';
@@ -15,9 +16,41 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { SkipLink } from '@/components/layout/SkipLink';
 import { PreviewBanner } from '@/components/preview/PreviewBanner';
-import { UntranslatedNotice } from '@/components/layout/LocaleSwitcher';
+import { WebVitals } from '@/components/layout/WebVitals';
 
 import './globals.css';
+
+const bttSans = Inter({
+  // latin covers en AND de: ä ö ü ß all live below U+0100, so `latin-ext` is
+  // not needed. cyrillic covers uk: U+0400-045F plus U+0490-0491, which is
+  // where і ї є ґ are. `cyrillic-ext` carries historic Slavonic glyphs and ₴,
+  // and this app prices in USD — add it the day a price is shown in hryvnia.
+  //
+  // Omitting `cyrillic` fails SILENTLY: /uk renders Cyrillic from the fallback
+  // font, so /uk gets two typefaces and two sets of metrics on one page, and
+  // nothing — not the build, not tsc, not ESLint, not Lighthouse — says so.
+  // Key Concept 7, and Verification greps for this literal string.
+  subsets: ['latin', 'cyrillic'],
+
+  // Render immediately in the fallback, repaint when the file lands. `block`
+  // would show invisible text for up to 3s, which is a worse trade on a site
+  // whose LCP element is sometimes a headline.
+  display: 'swap',
+
+  // adjustFontFallback is TRUE by default and is left at its default on
+  // purpose: Next reads Inter's real metrics at build time and generates an
+  // Arial-based fallback with size-adjust/ascent-override applied, so the swap
+  // costs almost no CLS. Setting it to false means hand-computing four
+  // descriptors from the font binary. Key Concept 6.
+  //
+  // `fallback` is what applies if the self-hosted file 404s entirely.
+  fallback: ['system-ui', 'arial'],
+
+  // Both handles are taken: `.className` sets font-family directly and is what
+  // Step 3 puts on <html>; `.variable` exposes --font-btt-sans so a future
+  // Tailwind theme key or a component can reach it without importing this file.
+  variable: '--font-btt-sans',
+});
 
 export const metadata: Metadata = {
   title: 'Blame The Tech',
@@ -83,7 +116,7 @@ export default async function LocaleLayout({
   const { isEnabled: isPreview } = await draftMode();
 
   return (
-    <html lang={locale} dir={dirOf(locale)}>
+    <html lang={locale} dir={dirOf(locale)} className={`${bttSans.className} ${bttSans.variable}`}>
       {/* No className, no font import, no globals.css. Module 11 owns all three. */}
       <body className="bg-background text-foreground min-h-dvh">
         <I18nProvider language={locale} resources={resources}>
@@ -100,9 +133,6 @@ export default async function LocaleLayout({
             several browsers, so the next Tab continues from the skip link —
             straight back into the nav the user was skipping. Key Concept 6. */}
           <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
-            <Suspense fallback={null}>
-              <UntranslatedNotice labels={{ dismiss: 'Dismiss' }} />
-            </Suspense>
             {children}
           </main>
 
@@ -110,6 +140,8 @@ export default async function LocaleLayout({
 
           {organization !== null && <script {...organization} />}
         </I18nProvider>
+
+        <WebVitals />
       </body>
     </html>
   );

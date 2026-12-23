@@ -182,7 +182,7 @@ export default async function HobtPage({
         />
       </section>
 
-      <section id="lead" className="mx-auto w-full max-w-md py-16">
+      <section id="lead" className="min-h-136 scroll-mt-20">
         <h2 className="text-2xl font-semibold tracking-tight">Book a demo</h2>
         <LeadForm source="hobt-footer" locale={locale} demoBookingUrl={promo.demoBookingUrl} />
       </section>
