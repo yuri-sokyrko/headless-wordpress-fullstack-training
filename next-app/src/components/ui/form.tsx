@@ -159,6 +159,64 @@ function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
 }
 FormMessage.displayName = 'FormMessage';
 
+// a new export beside FormMessage. This file
+// is OURS per ADR 0008 (Lesson 11.2 §5): re-running `npx shadcn@latest add form`
+// overwrites it, so that command must not be run casually.
+function FormErrorSummary({
+  heading,
+  className,
+  ...props
+}: React.ComponentProps<'div'> & { readonly heading: string }) {
+  const { formState } = useFormContext();
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  // Field order is react-hook-form's registration order, which is DOM order,
+  // which is reading order. Not Object.keys ordering by luck — errors is built
+  // by register() calls, and that is the order the fields appear in.
+  const messages = Object.entries(formState.errors).flatMap(([name, error]) => {
+    const message = error?.message;
+    return typeof message === 'string' && message !== '' ? [{ name, message }] : [];
+  });
+
+  // Keyed on submitCount, NOT on the message list: re-focusing the summary every
+  // time a blur validation changes one message would fight the user while they
+  // are still typing. One submit, one announcement, one focus move.
+  React.useEffect(() => {
+    if (formState.submitCount > 0 && messages.length > 0) {
+      ref.current?.focus();
+    }
+  }, [formState.submitCount, messages]);
+
+  // ALWAYS RENDERED, empty when the form is clean — the same reasoning as
+  // FormMessage in Lesson 16.1 §7. `tabIndex={-1}` makes it focusable
+  // programmatically without adding a tab stop, exactly as <main> does.
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="alert"
+      data-slot="form-error-summary"
+      className={cn(
+        'border-destructive/50 rounded-md border p-4 text-sm empty:hidden',
+        'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+        className
+      )}
+      {...props}
+    >
+      {messages.length > 0 ? (
+        <>
+          <p className="text-destructive font-medium">{heading}</p>
+          <ul className="mt-2 list-disc space-y-1 ps-5">
+            {messages.map((entry) => (
+              <li key={entry.name}>{entry.message}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export {
   useFormField,
   Form,
@@ -168,4 +226,5 @@ export {
   FormDescription,
   FormMessage,
   FormField,
+  FormErrorSummary,
 };

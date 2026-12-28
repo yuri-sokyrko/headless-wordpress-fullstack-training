@@ -11,6 +11,7 @@ import {
   Form,
   FormControl,
   FormDescription,
+  FormErrorSummary,
   FormField,
   FormItem,
   FormLabel,
@@ -115,6 +116,8 @@ export function IncidentSubmitForm({
       {/* No onSubmit. The browser submits this natively with JavaScript off,
           and step 2 of the action is the boundary either way (16.1 §9). */}
       <form action={formAction} className="mt-8 space-y-6">
+        <FormErrorSummary heading={t('errorSummary')} />
+
         <input type="hidden" name="locale" value={locale} />
 
         <FormField
@@ -140,7 +143,7 @@ export function IncidentSubmitForm({
               <FormLabel>The full story</FormLabel>
               <FormControl>
                 <textarea
-                  className="border-input focus-visible:ring-ring/50 flex w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                  className="border-input focus-visible:ring-ring flex w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                   {...field}
                 />
               </FormControl>

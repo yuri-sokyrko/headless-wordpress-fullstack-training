@@ -28,6 +28,7 @@ export default {
             // WordPress content is full of inline code and it looks wrong.
             'code::before': { content: '""' },
             'code::after': { content: '""' },
+            a: { textDecoration: 'underline', textUnderlineOffset: '2px' },
           },
         },
       },

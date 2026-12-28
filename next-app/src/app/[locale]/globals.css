@@ -28,6 +28,11 @@
   --color-severity-s2: oklch(0.66 0.16 55); /* s2-major        — orange */
   --color-severity-s3: oklch(0.75 0.13 90); /* s3-minor        — amber */
   --color-severity-s4: oklch(0.62 0.05 250); /* s4-cosmetic    — slate blue */
+
+  --color-severity-s1-ink: oklch(0.45 0.19 25); /* ≈ 6.3 : 1 on the s1 tint */
+  --color-severity-s2-ink: oklch(0.45 0.16 55); /* ≈ 6.6 : 1 */
+  --color-severity-s3-ink: oklch(0.45 0.13 90); /* ≈ 6.7 : 1 */
+  --color-severity-s4-ink: oklch(0.45 0.05 250); /* ≈ 6.3 : 1 */
 }
 
 /* 5. The shadcn canonical palette, light. These names are not a suggestion: the CLI
@@ -50,7 +55,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0); /* the focus ring — Lesson 11.4 depends on this */
+  --ring: oklch(0.6 0 0); /* the focus ring — Lesson 11.4 depends on this */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --chart-1: oklch(0.87 0 0);
@@ -88,12 +93,18 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.6 0 0);
 
   --color-severity-s1: oklch(0.65 0.2 25);
   --color-severity-s2: oklch(0.75 0.16 55);
   --color-severity-s3: oklch(0.82 0.13 90);
   --color-severity-s4: oklch(0.72 0.06 250);
+
+  --color-severity-s1-ink: var(--color-severity-s1);
+  --color-severity-s2-ink: var(--color-severity-s2);
+  --color-severity-s3-ink: var(--color-severity-s3);
+  --color-severity-s4-ink: var(--color-severity-s4);
+
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -177,5 +188,6 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 5rem;
   }
 }

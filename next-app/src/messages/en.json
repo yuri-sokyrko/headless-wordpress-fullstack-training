@@ -4,14 +4,16 @@
     "skipToContent": "Skip to main content",
     "dismiss": "Dismiss",
     "submit": "Submit",
-    "submitting": "Submitting..."
+    "submitting": "Submitting...",
+    "errorSummary": "Check these fields before submitting."
   },
   "nav": {
     "primary": "Primary",
     "openMenu": "Open main menu",
     "closeMenu": "Close menu",
     "menu": "Menu",
-    "socialsTitle": "Social"
+    "socialsTitle": "Social",
+    "opensInNewTab": "Opens in a new tab"
   },
   "locale": {
     "label": "Language",

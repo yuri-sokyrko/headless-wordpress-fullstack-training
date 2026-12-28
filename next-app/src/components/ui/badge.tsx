@@ -9,10 +9,10 @@ import type { SeverityLevel } from '@/types/content';
 // so a fifth severity term is a compile error here rather than an unstyled badge
 // in production. The four slugs are fixed by appendix 03 §2.
 const severityVariants = {
-  's1-catastrophic': 'border-severity-s1/30 bg-severity-s1/15 text-severity-s1',
-  's2-major': 'border-severity-s2/30 bg-severity-s2/15 text-severity-s2',
-  's3-minor': 'border-severity-s3/30 bg-severity-s3/15 text-severity-s3',
-  's4-cosmetic': 'border-severity-s4/30 bg-severity-s4/15 text-severity-s4',
+  's1-catastrophic': 'border-severity-s1/30 bg-severity-s1/15 text-severity-s1-ink',
+  's2-major': 'border-severity-s2/30 bg-severity-s2/15 text-severity-s2-ink',
+  's3-minor': 'border-severity-s3/30 bg-severity-s3/15 text-severity-s3-ink',
+  's4-cosmetic': 'border-severity-s4/30 bg-severity-s4/15 text-severity-s4-ink',
 } satisfies Record<SeverityLevel, string>;
 
 const badgeVariants = cva(

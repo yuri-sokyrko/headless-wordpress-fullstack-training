@@ -134,7 +134,7 @@ export default async function LocaleLayout({
             href="#main" scrolls the page but does NOT move keyboard focus in
             several browsers, so the next Tab continues from the skip link —
             straight back into the nav the user was skipping. Key Concept 6. */}
-          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
+          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl scroll-mt-20 px-4 py-8">
             {children}
           </main>
 
