@@ -73,3 +73,37 @@ and the house rule forbids snapshot tests of rendered markup.
 | Route-change focus moves to `<main>`; nothing standardises that target, and it is not the right one on a route whose first meaningful content sits above `<main>`                                        | accepted — Lesson 22.2 §5 states the three conditions and the caveat                                   |
 | Two search affordances on `/incidents`: `IncidentSearch` filters the fetched page, `?q=` filters what WordPress is asked for. One announcement covers both; the duplication itself is a product decision | accepted — named by Lesson 18.1                                                                        |
 | A `motion-reduce:` variant on a new `<DialogContent>` is not enforced by anything                                                                                                                        | open. Verification check 13's grep is the only guard; a `no-restricted-syntax` selector would close it |
+
+## Automated coverage (Lesson 22.3)
+
+`e2e/a11y.spec.ts`, `@axe-core/playwright`, 23 scans. Run it with
+`npx playwright test e2e/a11y.spec.ts`, or as `--project=a11y` from Lesson 22.4.
+
+**Tags: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`.** Deliberately not
+`best-practice`: those rules are not WCAG, and a gate built on them gets argued with and then
+switched off. `heading-order`, `region`, `landmark-one-main` and `page-has-heading-one` are
+best-practice rules and are therefore reported by the DevTools extension and by no gate.
+
+| Lighthouse accessibility score         | Before 22.1  | After 22.3   |
+| -------------------------------------- | ------------ | ------------ |
+| the six budgeted routes, mobile preset | record yours | record yours |
+
+Threshold assertion is Lesson 24.5's (≥ 0.95). `lighthouserc.json` belongs to Lesson 21.4 and
+this lesson changed nothing in it. Performance numbers live in `docs/perf-baseline.md`.
+
+| The suite covers                                   | It cannot cover                                           | Covered instead by                                                |
+| -------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
+| every `<img>` has an `alt`                         | whether the `alt` is correct, or English in a German page | 22.1 Step 1 by hand; the English-`alt` gap is accepted (20.4)     |
+| text contrast arithmetic on rendered pixels        | whether the palette is legible at 12 px on a phone        | 22.1 Step 2, DevTools readout                                     |
+| every field has an accessible name                 | whether the name matches what the field wants             | 22.1 Step 1                                                       |
+| no `aria-hidden` on a focusable element            | whether the focus **order** is sensible                   | 22.2 Step 1, keyboard walkthrough                                 |
+| a live region exists and is well-formed            | whether it announced something useful, once               | 22.2 Step 7, VoiceOver and NVDA                                   |
+| `<html lang>` is present and valid                 | whether the content is in that language                   | accepted: `global-error.tsx` is English-only (20.4)               |
+| duplicate ids, orphaned `aria-describedby`         | whether two identically-named controls confuse a user     | 22.2 §4 — `aria-modal` resolves the `/hobt` case                  |
+| the dialog's markup, **because the spec opens it** | whether `Escape` restores focus to the right trigger      | 22.2 Step 1 and Step 4                                            |
+| nothing about the origin-down state                | Lesson 18.4's degraded-list notice                        | Lesson 23.6, warm cache only. Nothing scans the cold-cache render |
+
+**Authentication debt.** Buckets E and F drive the login form in-spec and read
+`BTT_REPORTER_PASSWORD` from the invoking shell, exactly as `e2e/funnel.spec.ts` does. Lesson
+23.6 replaces both with `storageState` and a `setup` project. Until then the suite skips those
+six scans when the password is absent.

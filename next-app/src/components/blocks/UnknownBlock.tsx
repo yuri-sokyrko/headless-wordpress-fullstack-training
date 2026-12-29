@@ -11,8 +11,8 @@ export function UnknownBlock({ name }: { readonly name: string }) {
       data-block="UnknownBlock"
       className="border-destructive bg-destructive/10 my-4 rounded-md border-2 border-dashed p-4 text-sm"
     >
-      <p className="text-destructive font-semibold">Unmapped block: {name}</p>
-      <p className="text-muted-foreground mt-1">
+      <p className="text-foreground font-semibold">Unmapped block: {name}</p>
+      <p className="text-foreground mt-1">
         Nothing is registered for this block, so it renders nothing in production. Add an inline
         fragment to <code>src/graphql/fragments/editorBlocks.graphql</code> and a matching entry to{' '}
         <code>src/components/blocks/registry.ts</code> — the compiler will insist on both.

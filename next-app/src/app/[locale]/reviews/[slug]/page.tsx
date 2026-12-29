@@ -8,6 +8,7 @@ import { fetchGraphQL, fetchGraphQLAuthed } from '@/lib/graphql/client';
 import { reviewTag, listTag } from '@/lib/graphql/tags';
 import { readPreviewToken } from '@/lib/auth/cookies';
 import { reviewJsonLd, breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo/jsonLd';
+import { alternatesForNode } from '@/lib/seo/alternates';
 import { notFoundMetadata, yoastToMetadata } from '@/lib/seo/yoastToMetadata';
 import {
   decodeSegment,
@@ -15,6 +16,7 @@ import {
   LOCALES,
   localeToLanguageCode,
   requireLocalisedNode,
+  type TranslationLink,
 } from '@/lib/i18n/locale';
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
@@ -44,6 +46,9 @@ export async function generateStaticParams(): Promise<Array<{ locale: string; sl
 
   return params;
 }
+
+const hrefForReview = (locale: string, node: TranslationLink): string =>
+  `/${locale}/reviews/${node.slug ?? ''}`;
 
 const cacheOptions = (slug: string, locale: string) => ({
   revalidate: 3600,
@@ -86,13 +91,18 @@ export async function generateMetadata({
 
     if (techReview === null) return notFoundMetadata();
 
-    return yoastToMetadata({
+    const meta = yoastToMetadata({
       seo: techReview.seo,
       title: techReview.title,
       summary: describeReview(techReview),
       path: `/${locale}/reviews/${slug}`,
       ogType: 'article',
     });
+
+    return {
+      ...meta,
+      alternates: { ...meta.alternates, ...alternatesForNode(techReview, hrefForReview) },
+    };
   } catch {
     return notFoundMetadata();
   }

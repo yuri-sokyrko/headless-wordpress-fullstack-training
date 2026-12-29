@@ -43,6 +43,10 @@ export function RouteFocus() {
     // Condition 2: the first effect run records the entry path and returns.
     if (from === null) return;
 
+    // Condition 1 again, at the ref level: Strict Mode re-runs this effect on
+    // mount with the same pathname, and without this it focuses <main> on load.
+    if (from === pathname) return;
+
     // Condition 3, and reset the flag either way — a popstate followed by a
     // link click must not inherit the exemption.
     if (fromHistory.current) {
