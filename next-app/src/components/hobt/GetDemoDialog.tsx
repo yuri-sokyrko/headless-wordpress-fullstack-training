@@ -44,7 +44,7 @@ export function GetDemoDialog({
           {t('getDemo')}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="motion-reduce:animate-none motion-reduce:transition-none sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('bookDemo')}</DialogTitle>
           <DialogDescription>

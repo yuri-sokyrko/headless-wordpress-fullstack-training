@@ -38,7 +38,9 @@
     "scapegoat": "Scapegoat",
     "clear": "Clear filters",
     "clearSearch": "Clear search",
-    "submit": "Submit For Review"
+    "submit": "Submit For Review",
+    "filters": "Filters",
+    "anyScapegoat": "Any Scapegoat"
   },
   "blog": { "title": "Blog" },
   "reviews": { "title": "Tech Reviews", "empty": "No reviews in this language yet." },

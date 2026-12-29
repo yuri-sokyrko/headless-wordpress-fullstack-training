@@ -15,6 +15,7 @@ import { SiteChromeDocument } from '@/gql/graphql';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { SkipLink } from '@/components/layout/SkipLink';
+import { RouteFocus } from '@/components/layout/RouteFocus';
 import { PreviewBanner } from '@/components/preview/PreviewBanner';
 import { WebVitals } from '@/components/layout/WebVitals';
 
@@ -125,6 +126,7 @@ export default async function LocaleLayout({
           {/* FIRST child of <body>, before the header — so it is the first thing
             Tab reaches. Anything above it makes it useless. */}
           <SkipLink />
+          <RouteFocus />
 
           {isPreview ? <PreviewBanner locale={locale} /> : null}
 

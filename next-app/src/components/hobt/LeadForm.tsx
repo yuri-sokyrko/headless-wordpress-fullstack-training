@@ -31,7 +31,13 @@ export function LeadForm({
   // challenge_ts, checked server-side (Lesson 16.3 §5).
   const renderedAt = useRef(Date.now());
 
+  const successRef = useRef<HTMLParagraphElement>(null);
+
   useEffect(() => {
+    if (state.status === 'success') {
+      successRef?.current?.focus();
+    }
+
     if (state.status === 'success' && demoBookingUrl) {
       window.location.assign(demoBookingUrl);
     }
@@ -39,7 +45,7 @@ export function LeadForm({
 
   if (state.status === 'success') {
     return (
-      <p role="status" className="text-sm font-medium">
+      <p ref={successRef} tabIndex={-1} role="status" className="text-sm font-medium">
         Thanks. We will be in touch about a demo.
       </p>
     );
