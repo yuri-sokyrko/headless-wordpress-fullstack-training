@@ -107,3 +107,55 @@ this lesson changed nothing in it. Performance numbers live in `docs/perf-baseli
 `BTT_REPORTER_PASSWORD` from the invoking shell, exactly as `e2e/funnel.spec.ts` does. Lesson
 23.6 replaces both with `storageState` and a `setup` project. Until then the suite skips those
 six scans when the password is absent.
+
+## Accessibility (Lesson 22.4)
+
+|                            |                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| Command                    | `npx playwright test --project=a11y`                                                              |
+| Blocks a merge             | **zero `critical`, zero `serious`** axe violations across 23 scans                                |
+| Reported only              | `moderate` and `minor`, as a count in the job summary                                             |
+| Rule set                   | `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`. **Not** `best-practice`                   |
+| Artifact                   | `test-results/a11y/*.json`, one file per scan, uploaded by Lesson 24.4's job                      |
+| Summary line               | the `jq -s` aggregation in Lesson 22.4 Step 3                                                     |
+| Secret required            | `BTT_REPORTER_PASSWORD`; six authenticated scans **skip** without it                              |
+| Escape hatch               | a `SUPPRESSIONS` entry with a reason, an owner and a `reviewBy` date. **Not** `continue-on-error` |
+| Owner of the CI job        | Lesson 24.4                                                                                       |
+| Owner of branch protection | Lesson 24.5                                                                                       |
+
+**Why `moderate` does not block.** The bucket is a long tail that is individually worth fixing
+and collectively not worth blocking a release for, and part of it is unfixable from React:
+Lesson 14.3 established that heading levels inside editor-composed content are not controllable
+here. A gate that blocks a hotfix because an editor used an `h4` is a gate that gets switched
+off. This is Lesson 21.4's ratchet applied to a different number, and 21.4 owns the argument.
+
+**Known gap 1.** Automated rules cover roughly a third of real accessibility issues (Lesson 22.3
+§1). The manual checks in `docs/accessibility.md` — the keyboard walkthrough and the
+VoiceOver/NVDA smoke script — are the majority of the audit and nothing enforces that they were
+run. That is a process gap, honestly, and no gate closes it.
+
+**Known gap 2.** Of the 70 rules these five tags select, 64 are `critical` or `serious` and six
+are not. The `moderate`/`minor` reporting path above is therefore correct and rarely exercised:
+`heading-order`, `region` and `landmark-one-main` are best-practice rules and this suite does not
+run them. They are covered by the manual extension run in Lesson 22.3 Step 2, and
+the number in the job summary is usually zero. Do not read a zero there as "there is nothing in
+the long tail".
+
+## The merge gate (Lesson 22.4)
+
+`playwright.config.ts` project order is frozen: `setup` (23.6), `smoke` (12.3), `mutations`
+(23.6), `a11y` (22.4). `a11y` has no `dependencies` yet; 23.6 adds `dependencies: ['setup']`
+when the `setup` project exists.
+
+| Regression                                                    | Pinned by                                                                                 |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Two live regions on `/incidents`, or one populated on arrival | `e2e/a11y.spec.ts`, the `regressions` block                                               |
+| A suppression outliving its review date                       | the same block                                                                            |
+| Focus falls to `<body>` when a form unmounts on success       | **not pinned here** — it needs a successful submit, so Lesson 23.6 pins it in `mutations` |
+| `ui/dialog.tsx` animating under `prefers-reduced-motion`      | a `grep` in Lesson 22.2's Verification, and a DevTools check. axe has no motion rule      |
+
+**The payoff loop.** RTL's primary queries and Playwright's recommended locators are both the
+accessibility tree, so a control with no accessible name fails a unit test before any axe scan
+runs. Lesson 23.2 cashes this in for `IncidentFilters`, and Lesson 23.7 makes the selector
+contract an ESLint rule scoped to `e2e/**`. When a locator is awkward, the component is usually
+wrong.

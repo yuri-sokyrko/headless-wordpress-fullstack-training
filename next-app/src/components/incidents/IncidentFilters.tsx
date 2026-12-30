@@ -66,13 +66,17 @@ export function IncidentFilters({
   // role="alert" and it is the same argument — and (b) announcing "40 incidents
   // found" on page load is noise the user did not ask for.
   const [announcement, setAnnouncement] = useState('');
-  const mounted = useRef(false);
+  // The values the last effect run saw. A `mounted` boolean is not enough: React
+  // Strict Mode runs the mount effect twice with refs preserved, so the second
+  // run would announce on load. Comparing values survives that.
+  const seen = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
+    const key = `${severity}|${scapegoat}|${resultCount}`;
+    const previous = seen.current;
+    seen.current = key;
+
+    if (previous === null || previous === key) return;
 
     setAnnouncement(t('resultCount', { count: resultCount }));
   }, [severity, scapegoat, resultCount, t]);

@@ -1,6 +1,12 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+
+/** `test-results/` is already gitignored (root .gitignore, Module 01). */
+const REPORT_DIR = path.join('test-results', 'a11y');
 
 /**
  * WCAG tags ONLY. The default rule set includes `best-practice` rules that are
@@ -43,7 +49,46 @@ const ANONYMOUS: readonly Scan[] = [
 type Partitioned = {
   readonly blocking: readonly string[];
   readonly reported: readonly string[];
+  /** Counts by impact, for the job summary. Lesson 22.4 §6. */
+  readonly counts: Readonly<Record<'critical' | 'serious' | 'moderate' | 'minor', number>>;
 };
+
+type Suppression = {
+  /** A scan id from the matrix, or '*' for every scan. Prefer the narrow one. */
+  readonly scan: string;
+  /** An axe rule id, exactly as it appears in the violation. */
+  readonly rule: string;
+  /** Why axe is wrong here, or why the fix is not ours. One sentence. */
+  readonly reason: string;
+  /** A person or a team. Not "the team". */
+  readonly owner: string;
+  /** ISO date. The suite FAILS when this passes — Lesson 22.4 §7. */
+  readonly reviewBy: string;
+};
+
+/**
+ * EMPTY ON PURPOSE. Lesson 22.3 fixed every critical and serious violation
+ * rather than suppressing any of them, which is why the gate can open at zero
+ * (the ratchet, Lesson 21.4). The mechanism exists so that the first genuinely
+ * arguable violation is a recorded decision with a name and a date on it,
+ * instead of a `continue-on-error: true` nobody removes.
+ *
+ * An example of the shape, commented out rather than active:
+ *   {
+ *     scan: 'B en incident detail',
+ *     rule: 'color-contrast',
+ *     reason: 'Fires on editor-authored inline styles inside RichText; the fix is in WordPress.',
+ *     owner: 'ada@example.test',
+ *     reviewBy: '2026-03-01',
+ *   },
+ */
+const SUPPRESSIONS: readonly Suppression[] = [];
+
+function isSuppressed(scanId: string, ruleId: string): boolean {
+  return SUPPRESSIONS.some(
+    (entry) => (entry.scan === '*' || entry.scan === scanId) && entry.rule === ruleId
+  );
+}
 
 /**
  * Scan whatever the page is currently showing.
@@ -57,25 +102,51 @@ type Partitioned = {
 async function scan(page: Page, id: string): Promise<Partitioned> {
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 
-  const describe = (impacts: readonly string[]): readonly string[] =>
+  const describe = (
+    impacts: readonly string[],
+    // Suppressions apply to the BLOCKING partition only. A suppressed rule is
+    // still counted in `counts` and still appears in the job summary — the
+    // decision was "do not block on this", not "pretend it is not there".
+    honourSuppressions: boolean
+  ): readonly string[] =>
     results.violations
       .filter((violation) => impacts.includes(violation.impact ?? 'minor'))
+      .filter((violation) => !(honourSuppressions && isSuppressed(id, violation.id)))
       .map(
         (violation) =>
           `[${violation.impact}] ${violation.id} × ${violation.nodes.length} — ` +
           `${violation.help} (${violation.helpUrl})`
       );
 
-  // The machine-readable copy, attached to the Playwright report. Lesson 22.4
-  // turns this into a CI artifact with a count in the job summary.
+  const count = (impact: string): number =>
+    results.violations.filter((violation) => (violation.impact ?? 'minor') === impact).length;
+
+  const counts = {
+    critical: count('critical'),
+    serious: count('serious'),
+    moderate: count('moderate'),
+    minor: count('minor'),
+  } as const;
+
+  await mkdir(REPORT_DIR, { recursive: true });
+  await writeFile(
+    // The scan id contains spaces and an arrow; make it a filename without
+    // losing which scan it was.
+    path.join(REPORT_DIR, `${id.replace(/[^a-z0-9]+/gi, '-').toLocaleLowerCase()}.json`),
+    JSON.stringify({ id, counts, violations: results.violations }, null, 2)
+  );
+
+  // Keep the attachment too: the JSON file is for CI, the attachment is for the
+  // HTML report a developer opens locally. Two audiences, §6.
   await test.info().attach(`axe-${id}.json`, {
     body: JSON.stringify(results.violations, null, 2),
     contentType: 'application/json',
   });
 
   return {
-    blocking: describe(['critical', 'serious']),
-    reported: describe(['moderate', 'minor']),
+    blocking: describe(['critical', 'serious'], true),
+    reported: describe(['moderate', 'minor'], false),
+    counts,
   };
 }
 
@@ -209,4 +280,52 @@ test.describe('axe — dialog open', () => {
       expect(blocking, `/${locale}/hobt with the dialog open\n${blocking.join('\n')}`).toEqual([]);
     });
   }
+});
+
+test.describe('regressions', () => {
+  test('exactly on live region on /incidents, empty until the user changes something', async ({
+    page,
+  }) => {
+    const response = await page.goto('/en/incidents');
+    expect(response?.status()).toBe(200);
+
+    // 1. EXACTLY ONE. Lesson 20.3 put an aria-live on the visible count in
+    //    IncidentBrowser; Lesson 22.2 moved it into IncidentFilters as an
+    //    sr-only role="status" region and made the visible count plain text.
+    //    Two regions announcing one fact means the screen reader says it twice,
+    //    and the second reading arrives while the user is already acting on the
+    //    first.
+    //
+    //    getByRole('status'), NOT page.locator('[aria-live="polite"]'). That is
+    //    the whole reason Lesson 22.2 chose the role over the attribute pair:
+    //    an attribute needs a CSS selector and a role does not, so this
+    //    assertion stays inside the selector contract Lesson 23.7 enforces.
+    //    On a healthy origin there is exactly one; Lesson 18.4's degraded-list
+    //    notice is a second role="status" that appears only when WordPress is
+    //    unreachable, and Lesson 23.6 owns that state.
+    const live = page.getByRole('status');
+    await expect(live).toHaveCount(1);
+
+    // 2. EMPTY on arrival. Announcing "40 incidents found" to a user who has
+    //    just loaded the page is noise they did not ask for, and a region
+    //    created BY the update it announces is unreliable (Lesson 16.1 §7).
+    await expect(live).toHaveText('');
+
+    // 3. POPULATED after a change the user made. The label comes from the
+    //    catalogues, so match on the count rather than on the sentence.
+    await page.getByRole('combobox', { name: /severity/i }).selectOption('s1-catastrophic');
+
+    await expect(live).not.toHaveText('');
+  });
+
+  test('no accessibility suppression has passed its review date', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const stale = SUPPRESSIONS.filter((entry) => entry.reviewBy < today).map(
+      (entry) => `${entry.rule} on "${entry.scan}" — owner ${entry.owner}, due ${entry.reviewBy}`
+    );
+
+    // An ISO date compares correctly as a string, which is the one good reason
+    // to store a date as text.
+    expect(stale, `expired suppressions:\n${stale.join('\n')}`).toEqual([]);
+  });
 });

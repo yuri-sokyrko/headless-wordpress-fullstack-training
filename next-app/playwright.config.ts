@@ -40,7 +40,32 @@ export default defineConfig({
 
   // The name is a CONTRACT. Module 22 adds `a11y`, Module 23 adds `mutations`,
   // and Module 23's Starting State runs `--project=smoke`. Key Concept 6.
-  projects: [{ name: 'smoke', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      // 12.3's project had no testMatch, so it matched every e2e/**/*.spec.ts —
+      // which, the moment a second project exists, means every a11y scan runs
+      // TWICE. testIgnore rather than an explicit testMatch allowlist, so a new
+      // read-only spec joins `smoke` by existing rather than by being listed.
+      // Lesson 23.6 extends this same regex when it moves the mutation specs into
+      // its own project; establishing the pattern here is cheaper than inventing
+      // it twice. Lesson 22.4 §4.
+      name: 'smoke',
+      testIgnore: /a11y\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // The NAME is a contract: Module 23's Starting State runs
+      // `--project=a11y`, Lesson 24.4 puts it in `ci-required`'s `needs:` list,
+      // and Lesson 24.5 decides that it blocks a merge.
+      name: 'a11y',
+      testMatch: /a11y\.spec\.ts/,
+      // NO `dependencies` key. The `setup` project does not exist yet — Lesson
+      // 23.6 creates it for storageState auth and adds
+      // `dependencies: ['setup']` here at the same time. Until then the six
+      // authenticated scans drive the login form themselves (Lesson 22.3 §7).
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
 
   webServer: {
     command: 'npm run dev',
