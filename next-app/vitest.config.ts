@@ -4,60 +4,53 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: {
-    // The alias tsconfig.json declares in `paths`. `paths` is a TYPE-CHECKER
-    // instruction — it tells tsc where to look and changes no runtime. Next reads
-    // it for the app; Vitest has to be told separately. Key Concept 5.
-    //
-    // Declared by hand rather than with vite-tsconfig-paths: one fewer dependency,
-    // and the same choice Lesson 08.1 made in scratch/vite.config.ts.
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-  },
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
 
-  esbuild: {
-    // tsconfig.json says `jsx: "preserve"` (Lesson 09.1) because NEXT compiles JSX.
-    // There is no Next compiler in a Vitest run, so the test transform needs the
-    // automatic runtime — otherwise importing IncidentList.tsx in Step 6 fails with a
-    // syntax error on the first `<`. Same principle as the alias above: one truth,
-    // stated once per tool.
-    jsx: 'automatic',
+      // NEW. `server-only` throws when resolved outside React's `react-server`
+      // condition, and a Vitest worker is not one — so importing
+      // src/lib/graphql/client.ts would fail at import time, before any test ran.
+      // Aliased to an empty module so the guard is inert HERE and intact in the
+      // build. Lesson 23.1 §4 states the cost; check 11 below is the counterweight.
+      'server-only': fileURLToPath(new URL('./tests/mocks/server-only.ts', import.meta.url)),
+    },
   },
 
   test: {
-    // No DOM. Every function tested here is pure, and jsdom is a lie about a
-    // browser — Key Concept 6. Component tests arrive in Lesson 23.2.
+    // UNCHANGED, and deliberately so. jsdom stays OPT-IN, per file, with a
+    // `// @vitest-environment jsdom` docblock. Lesson 12.2 §6's argument survives.
     environment: 'node',
 
-    // COLOCATED and narrow. The default include is
-    // `**/*.{test,spec}.?(c|m)[jt]s?(x)`, which would collect Lesson 12.3's
-    // e2e/smoke.spec.ts and blow up on Playwright's `test` import. Key Concept 4.
-    include: ['src/**/*.test.ts'],
+    // CHANGED: was `src/**/*.test.ts` — no `x`. A .tsx test file would not have
+    // been collected, the suite would have stayed green, and nothing would have
+    // said so. Key Concept 5.
+    include: ['src/**/*.test.{ts,tsx}'],
 
-    // Overriding `exclude` REPLACES Vitest's defaults rather than extending them,
-    // so node_modules has to be restated. e2e/ is the one that matters.
-    exclude: ['e2e/**', 'node_modules/**', '.next/**'],
+    // NEW: starts the MSW server once per test file and resets handlers between
+    // tests. Runs for `node` files too, which costs a few milliseconds and buys
+    // one setup path instead of two.
+    setupFiles: ['./tests/mocks/server.ts'],
+
+    // next-i18next ships ESM that imports `next/navigation` with no extension.
+    // Node's ESM loader cannot resolve that (`next` has no `exports` map), so
+    // Vitest must process the package itself and let Vite resolve the import.
+    server: { deps: { inline: ['next-i18next'] } },
 
     coverage: {
       provider: 'v8',
-
-      // `text` for the terminal, `html` for coverage/index.html — the clickable
-      // report where you read which BRANCH was never taken.
       reporter: ['text', 'html'],
 
-      // Explicit, because tests are colocated: without an `include`, coverage
-      // reports on src/gql/ (generated, 12k lines, 0%) and drowns the signal.
-      // Lesson 23.2 widens this when component tests exist.
+      // WIDENED. Lesson 12.2's comment said "Lesson 23.2 widens this when
+      // component tests exist". They exist.
       include: [
         'src/lib/**/*.ts',
         'src/types/**/*.ts',
-        'src/components/layout/nav.ts',
-        'src/components/incidents/*.ts',
+        'src/actions/**/*.ts',
+        'src/components/**/*.{ts,tsx}',
       ],
-      exclude: ['**/*.test.ts'],
 
-      // NO thresholds. Deliberate, and argued in Step 8: a number attached
-      // before anyone has read the report is a number
-      // people learn to game. Lesson 23.1 sets the policy; Lesson 24.5 gates it,
-      // on the patch rather than the total.
+      // CHANGED: `.tsx` tests and the mock directory are not subjects.
+      exclude: ['**/*.test.ts', '**/*.test.tsx', 'tests/**', 'src/components/ui/**'],
     },
   },
 });

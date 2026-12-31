@@ -47,13 +47,15 @@ export function IncidentList({ incidents }: IncidentListProps) {
     matchesFilters(incident, severity, scapegoat, debouncedQuery)
   );
 
-  if (incidents.length === 0) {
+  // Nothing to show, whether the source is empty or the filters excluded everything.
+  if (visible.length === 0) {
     return <p>{t('empty')}</p>;
   }
 
   return (
     <>
-      <p aria-live="polite">{t('resultCount', { count: visible.length })}</p>
+      {/* Plain text: the single live region is the sr-only one in IncidentFilters. */}
+      <p>{t('resultCount', { count: visible.length })}</p>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:gap-6">
         {visible.map((incident) => (
           <li key={incident.slug}>
